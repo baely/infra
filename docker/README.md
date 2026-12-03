@@ -37,8 +37,16 @@ Since 2026-12-03 everything except the core services is deployed by [Dokploy](ht
 (`dokploy.int.xbd.au`, project `apps`), not coach and not compose over SSH. The `deploy.yaml`
 here records each service; secret values live in Dokploy's environment settings.
 
-In Dokploy, routing comes from the service's **domain** (HTTPS off, no custom entrypoint, the
-container's real port) rather than from Traefik labels, and the hostname decides the audience:
+Routing is declared in `deploy.yaml` with one label on the service that serves it:
+
+```yaml
+labels:
+  - dokploy.domains=app.baileys.dev:8080,app.int.xbd.au:8080
+```
+
+The Deploy workflow (`.github/scripts/dokploy-deploy.py`) makes the Dokploy domains for that
+stack match the label through the API (adds, updates, removes), then deploys. The hostname
+decides the audience:
 
 | Hostname | Audience |
 |---|---|
@@ -47,4 +55,6 @@ container's real port) rather than from Traefik labels, and the hostname decides
 | `<name>.baileys.dev`, `<name>.xbd.au`, `devhou.se`, `devh.se` | public |
 
 The core Traefik (`traefik/`) forwards any hostname it has no older route for to Dokploy's
-own Traefik (`dokploy/`). `ip`, `hop`, `redirector` and `staticer` still route by label.
+own Traefik (`dokploy/`). Four services keep raw Traefik labels because a Dokploy domain cannot express them: `ip`
+(IP-address host), `hop` (TCP on `bly.au`), `redirector` and `staticer` (wildcards and the
+catch-all).
