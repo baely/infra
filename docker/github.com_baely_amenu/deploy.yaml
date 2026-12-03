@@ -14,9 +14,6 @@ services:
       - amenu-data:/data
     labels:
       - dokploy.domains=menu.baileys.dev:8080
-      - baileys.public.url=https://menu.baileys.dev
-      - baileys.public.title=Menu
-      - baileys.public.description=Upcoming menu for the week
     networks:
       - web
 

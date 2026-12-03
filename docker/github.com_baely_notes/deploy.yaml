@@ -12,9 +12,6 @@ services:
       - notes-data:/data
     labels:
       - dokploy.domains=notes.baileys.dev:8080
-      - baileys.public.url=https://notes.baileys.dev
-      - baileys.public.title=Notes
-      - baileys.public.description=Encrypted notes
     networks:
       - web
 

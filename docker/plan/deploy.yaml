@@ -19,9 +19,6 @@ services:
       - plan-data:/data
     labels:
       - dokploy.domains=plan.devhou.se:8080
-      - baileys.public.url=https://plan.devhou.se
-      - baileys.public.title=plan
-      - baileys.public.description=The devhou-se trip plan
     networks:
       - web
 

@@ -14,9 +14,6 @@ services:
       - /etc/localtime:/etc/localtime:ro
     labels:
       - dokploy.domains=immich.xbd.au:2283
-      - baileys.public.url=https://immich.xbd.au
-      - baileys.public.title=Immich
-      - baileys.public.description=Photo backup
     networks:
       - default
       - web

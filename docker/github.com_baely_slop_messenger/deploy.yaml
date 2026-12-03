@@ -14,9 +14,6 @@ services:
       PORT: "8080"
     labels:
       - dokploy.domains=hermes.baileys.app:8080,hermes.baileys.dev:8080
-      - baileys.public.url=https://hermes.baileys.dev
-      - baileys.public.title=Hermes
-      - baileys.public.description=Message me
     networks:
       - web
 

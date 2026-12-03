@@ -16,9 +16,6 @@ services:
       - traefik.tcp.routers.hop.rule=HostSNI(`bly.au`)
       - traefik.tcp.routers.hop.tls=true
       - traefik.tcp.services.hop.loadbalancer.server.port=8080
-      - baileys.public.url=https://bly.au
-      - baileys.public.title=hop
-      - baileys.public.description=Short links
     networks:
       - web
 

@@ -19,9 +19,6 @@ services:
       - bank-data:/data
     labels:
       - dokploy.domains=bank.baileys.dev:8080
-      - baileys.public.url=https://bank.baileys.dev
-      - baileys.public.title=bank
-      - baileys.public.description=Instant ChrisCoin transfers
     networks:
       - web
 

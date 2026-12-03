@@ -11,9 +11,6 @@ services:
       - txn-data:/data
     labels:
       - dokploy.domains=baileyneeds.coffee:8080,isbaileybutlerintheoffice.today:8080,events.baileys.dev:8080
-      - baileys.public.url=https://baileyneeds.coffee
-      - baileys.public.title=Caffeine Tracker
-      - baileys.public.description=Caffeine consumption based on location, electricity, and financial transactions
     networks:
       - web
       - pg

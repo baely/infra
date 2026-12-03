@@ -26,9 +26,6 @@ services:
       - /home/user/casino/github-app.pem:/run/secrets/github-app.pem:ro
     labels:
       - dokploy.domains=casino.baileys.dev:8080
-      - baileys.public.url=https://casino.baileys.dev
-      - baileys.public.title=casino
-      - baileys.public.description=Roulette, slots and the Lucky Dip on Bailey Bank
     networks:
       - web
 
