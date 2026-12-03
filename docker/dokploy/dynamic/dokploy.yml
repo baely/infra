@@ -1,0 +1,13 @@
+http:
+  routers:
+    dokploy-router-app:
+      rule: Host(`dokploy.int.xbd.au`) || Host(`dokploy.selfrun.net`)
+      service: dokploy-service-app
+      entryPoints:
+        - web
+  services:
+    dokploy-service-app:
+      loadBalancer:
+        servers:
+          - url: http://dokploy:3000
+        passHostHeader: true

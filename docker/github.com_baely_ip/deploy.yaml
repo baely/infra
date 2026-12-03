@@ -1,3 +1,5 @@
+name: ip
+
 services:
   ip:
     image: registry.baileys.dev/ip:latest

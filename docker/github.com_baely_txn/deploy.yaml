@@ -1,15 +1,14 @@
 # Repo: https://github.com/baely/txn
 # Ref: bb99e557071928744f03519be01922466dba920d
 
+name: txn
+
 services:
   txn:
     image: registry.baileys.dev/txn:latest
     restart: unless-stopped
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.txn.rule=Host(`baileyneeds.coffee`) || Host(`isbaileybutlerintheoffice.today`) || Host(`events.baileys.dev`)
-      - traefik.http.services.txn.loadbalancer.server.port=8080
+      - dokploy.domains=baileyneeds.coffee:8080,isbaileybutlerintheoffice.today:8080,events.baileys.dev:8080
       - baileys.public.url=https://baileyneeds.coffee
       - baileys.public.title=Caffeine Tracker
       - baileys.public.description=Caffeine consumption based on location, electricity, and financial transactions
@@ -22,6 +21,8 @@ services:
 
 volumes:
   txn-data:
+    external: true
+    name: githubcom_baely_txn_txn-data
 
 networks:
   web:

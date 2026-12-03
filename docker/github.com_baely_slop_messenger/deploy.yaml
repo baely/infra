@@ -13,9 +13,7 @@ services:
       CHATWOOT_INBOX_ID: "1"
       PORT: "8080"
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.hermes.rule=Host(`hermes.baileys.app`) || Host(`hermes.baileys.dev`)
-      - traefik.http.services.hermes.loadbalancer.server.port=8080
+      - dokploy.domains=hermes.baileys.app:8080,hermes.baileys.dev:8080
       - baileys.public.url=https://hermes.baileys.dev
       - baileys.public.title=Hermes
       - baileys.public.description=Message me

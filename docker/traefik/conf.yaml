@@ -1,21 +1,94 @@
 http:
+  routers:
+    nas:
+      rule: Host(`nas.int.xbd.au`)
+      entryPoints:
+        - websecure
+      service: nas
+      middlewares:
+        - internal-only
+    router:
+      rule: Host(`router.int.xbd.au`)
+      entryPoints:
+        - websecure
+      service: router
+      middlewares:
+        - internal-only
+    bly-redirect:
+      rule: Host(`bly.au`) || HostRegexp(`^.+\.bly\.au$`)
+      entryPoints:
+        - web
+      middlewares:
+        - bly-https-redirect
+      service: noop@internal
+
+
+    # --- Dokploy: anything not claimed by an older route goes to Dokploy's Traefik.
+    # The domain decides the audience; Dokploy apps just pick a hostname.
+    dokploy-int:
+      rule: HostRegexp(`^[a-z0-9-]+\.int\.xbd\.au$`)
+      priority: 5
+      entryPoints:
+        - websecure
+      service: dokploy
+      middlewares:
+        - internal-only
+    dokploy-public:
+      rule: HostRegexp(`^[a-z0-9-]+\.baileys\.(dev|app)$`) || HostRegexp(`^[a-z0-9-]+\.(devhou|devh)\.se$`) || HostRegexp(`^[a-z0-9-]+\.xbd\.au$`) || Host(`baileyneeds.coffee`) || Host(`isbaileybutlerintheoffice.today`)
+      priority: 5
+      entryPoints:
+        - websecure
+      service: dokploy
+    dokploy-tunnel:
+      rule: HostRegexp(`^[a-z0-9-]+\.selfrun\.net$`)
+      priority: 5
+      entryPoints:
+        - tunnel
+      service: dokploy
+      middlewares:
+        - tunnel-https-proto
+    dokploy-http-redirect:
+      rule: HostRegexp(`^[a-z0-9-]+\.int\.xbd\.au$`) || HostRegexp(`^[a-z0-9-]+\.baileys\.(dev|app)$`) || HostRegexp(`^[a-z0-9-]+\.(devhou|devh)\.se$`) || HostRegexp(`^[a-z0-9-]+\.xbd\.au$`) || Host(`baileyneeds.coffee`) || Host(`isbaileybutlerintheoffice.today`)
+      priority: 5
+      entryPoints:
+        - web
+      middlewares:
+        - https-redirect
+      service: noop@internal
+
+  services:
+    dokploy:
+      loadBalancer:
+        servers:
+          - url: "http://172.16.5.250:80"
+    nas:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.0.84:80"
+    router:
+      loadBalancer:
+        serversTransport: router-transport
+        servers:
+          - url: "https://192.168.0.51"
+
+  serversTransports:
+    router-transport:
+      insecureSkipVerify: true
+
   middlewares:
-    authentik-forward-auth:
-      forwardAuth:
-        address: "http://authentik-proxy-1:9000/outpost.goauthentik.io/auth/traefik"
-        trustForwardHeader: true
-        authResponseHeaders:
-          - "X-authentik-username"
-          - "X-authentik-groups"
-          - "X-authentik-email"
-          - "X-authentik-name"
-          - "X-authentik-uid"
-          - "X-authentik-jwt"
-          - "X-authentik-meta-jwks"
-          - "X-authentik-meta-outpost"
-          - "X-authentik-meta-provider"
-          - "X-authentik-meta-app"
-          - "X-authentik-meta-version"
+    # Cloudflare serves *.selfrun.net over HTTPS; the tunnel hop is plain HTTP, so tell apps the truth
+    tunnel-https-proto:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: https
+    https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+    bly-https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
     internal-only:
       ipAllowList:
         sourceRange:
@@ -24,29 +97,6 @@ http:
           - "172.16.0.0/12"
           - "192.168.0.0/16"
           - "2401:2520:243c::/48"
-    umami:
-      plugin:
-        umami-feeder:
-          umamiHost: "http://192.168.0.82:8300"   # internal service name, never leaves the network
-          # automatic mode: plugin fetches/creates website IDs itself
-          umamiUsername: "admin"
-          umamiPassword: '{{ env "UMAMI_PASSWORD" }}'
-          createNewWebsites: true
-    errors:
-      errors:
-        status:
-          - "400"
-          - "401"
-          - "403"
-          - "404"
-          - "429"
-          - "500"
-          - "502"
-          - "503"
-          - "504"
-        service: "errors@docker"
-#        service: "errors-githubcom-baely-slop-errors@docker"
-        query: "/{status}.html"
 
 tls:
   stores:

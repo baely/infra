@@ -10,14 +10,7 @@ services:
       - /opt/traccar/logs:/opt/traccar/logs
       - traccardb:/opt/traccar/data
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.traccar-web.rule=Host(`traccar.int.xbd.au`)
-      - traefik.http.routers.traccar-web.service=traccar-web
-      - traefik.http.services.traccar-web.loadbalancer.server.port=8082
-      - traefik.http.routers.traccar.rule=Host(`traccar.xbd.au`)
-      - traefik.http.routers.traccar.service=traccar
-      - traefik.http.services.traccar.loadbalancer.server.port=5055
+      - dokploy.domains=traccar.int.xbd.au:8082,traccar.xbd.au:5055
       - baileys.public.url=https://traccar.int.xbd.au
       - baileys.public.title=Traccar
       - baileys.public.description=Device tracking

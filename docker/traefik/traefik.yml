@@ -1,5 +1,5 @@
 log:
-  level: DEBUG
+  level: INFO
 
 global:
   checkNewVersion: true
@@ -11,14 +11,13 @@ entryPoints:
 
   web:
     address: :80
+    asDefault: true
     allowACMEByPass: false
 
   websecure:
     address: "[::]:443"
+    asDefault: true
     http:
-      middlewares:
-        - umami@file
-        - errors@file
       tls:
         certResolver: dev
         domains:
@@ -41,6 +40,9 @@ entryPoints:
           - main: "devhou.se"
             sans:
               - "*.devhou.se"
+          - main: "devh.se"
+            sans:
+              - "*.devh.se"
           - main: "baileyneeds.coffee"
           - main: "judd.devhou.se"
             sans:
@@ -55,18 +57,34 @@ entryPoints:
             sans:
               - "*.int.xbd.au"
           - main: "bailey.neso.au"
+          - main: "bly.au"
+            sans:
+              - "*.bly.au"
+          - main: "baely.au"
+            sans:
+              - "*.baely.au"
+          - main: "inthe.bar"
+            sans:
+              - "*.inthe.bar"
+
+  # Cloudflare Tunnel ingress (*.selfrun.net). Not published on the host; only
+  # cloudflared on the web network reaches it. Routers must opt in explicitly.
+  tunnel:
+    address: :8081
 
 api:
-  insecure: true
-  dashboard: true
+  insecure: false
+  dashboard: false
 
 ping:
   entryPoint: traefik
 
 providers:
   docker:
+    # read-only API proxy (see docker-compose.yaml); traefik has no docker socket
+    endpoint: "tcp://socket-proxy:2375"
     defaultRule: Host(`{{ normalize .Name }}.docker`)
-    exposedByDefault: true
+    exposedByDefault: false
   file:
     filename: "/etc/traefik/conf.yaml"
 
@@ -99,9 +117,3 @@ certificatesResolvers:
       disableCommonName: true
       httpChallenge:
         entryPoint: web
-
-experimental:
-  plugins:
-    umami-feeder:
-      moduleName: github.com/astappiev/traefik-umami-feeder
-      version: v1.4.1 # Replace with the latest version

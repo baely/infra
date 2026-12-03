@@ -1,0 +1,26 @@
+# Invoice manager (~/projects/invoice), public at https://invoice.selfrun.net
+# behind Cloudflare Access via the selfrun tunnel. Image built on this host:
+#   cd ~/build/invoice && docker build -t invoice:latest .
+name: invoice
+
+services:
+  invoice:
+    image: registry.baileys.dev/invoice:latest
+    restart: unless-stopped
+    environment:
+      TZ: "Australia/Melbourne"
+    volumes:
+      - invoice-data:/app/data
+    labels:
+      - dokploy.domains=invoice.selfrun.net:8000
+    networks:
+      - web
+
+volumes:
+  invoice-data:
+    external: true
+    name: invoice_invoice-data
+
+networks:
+  web:
+    external: true

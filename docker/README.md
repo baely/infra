@@ -33,16 +33,28 @@ a bad repo deploy shouldn't be able to take them down. They're managed directly 
 
 ## Deploying
 
-Own services are deployed by [coach](../tools/README.md), which pulls `docker/<dir>/`
-from GitHub, overlays the server-side `.env`, and runs `docker compose -f deploy.yaml up -d`.
+Since 2026-12-03 everything except the core services is deployed by [Dokploy](https://dokploy.com)
+(`dokploy.int.xbd.au`, project `apps`), not coach and not compose over SSH. The `deploy.yaml`
+here records each service; secret values live in Dokploy's environment settings.
 
-Community services are deployed manually on the server:
+Routing is declared in `deploy.yaml` with one label on the service that serves it:
 
-```sh
-cd ~/github/infra/docker/<dir>
-docker compose -f deploy.yaml up -d
+```yaml
+labels:
+  - dokploy.domains=app.baileys.dev:8080,app.int.xbd.au:8080
 ```
 
-For containers that still run under their original `docker run` / old compose location,
-remove the old container first (`docker rm -f <name>`) — the new compose file reuses the
-same container name and volumes, so data carries over.
+The Deploy workflow (`.github/scripts/dokploy-deploy.py`) makes the Dokploy domains for that
+stack match the label through the API (adds, updates, removes), then deploys. The hostname
+decides the audience:
+
+| Hostname | Audience |
+|---|---|
+| `<name>.int.xbd.au` | LAN only |
+| `<name>.selfrun.net` | Cloudflare Access, tunnel only |
+| `<name>.baileys.dev`, `<name>.xbd.au`, `devhou.se`, `devh.se` | public |
+
+The core Traefik (`traefik/`) forwards any hostname it has no older route for to Dokploy's
+own Traefik (`dokploy/`). Four services keep raw Traefik labels because a Dokploy domain cannot express them: `ip`
+(IP-address host), `hop` (TCP on `bly.au`), `redirector` and `staticer` (wildcards and the
+catch-all).

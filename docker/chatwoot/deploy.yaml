@@ -20,10 +20,7 @@ services:
     command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
     restart: always
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.chatwoot.rule=Host(`chatwoot.xbd.au`)
-      - traefik.http.services.chatwoot.loadbalancer.server.port=3000
-      - traefik.docker.network=web
+      - dokploy.domains=chatwoot.xbd.au:3000
     networks:
       - default
       - web
@@ -62,8 +59,14 @@ services:
 
 volumes:
   storage_data:
+    external: true
+    name: chatwoot_storage_data
   postgres_data:
+    external: true
+    name: chatwoot_postgres_data
   redis_data:
+    external: true
+    name: chatwoot_redis_data
 
 networks:
   web:

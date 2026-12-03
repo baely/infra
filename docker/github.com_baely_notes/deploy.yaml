@@ -11,9 +11,7 @@ services:
     volumes:
       - notes-data:/data
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.notes.rule=Host(`notes.baileys.dev`)
-      - traefik.http.services.notes.loadbalancer.server.port=8080
+      - dokploy.domains=notes.baileys.dev:8080
       - baileys.public.url=https://notes.baileys.dev
       - baileys.public.title=Notes
       - baileys.public.description=Encrypted notes

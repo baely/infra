@@ -1,0 +1,27 @@
+# Repo: https://github.com/baely/uncovr
+name: uncovr
+
+services:
+  uncovr:
+    image: registry.baileys.dev/uncovr:latest
+    container_name: uncovr
+    restart: unless-stopped
+    env_file: ".env"
+    environment:
+      PORT: "8787"
+      UNCOVR_DATA_DIR: /data
+    volumes:
+      - uncovr-data:/data
+    labels:
+      - dokploy.domains=uncovr.baileys.dev:8787
+    networks:
+      - web
+
+volumes:
+  uncovr-data:
+    external: true
+    name: uncovr_uncovr-data
+
+networks:
+  web:
+    external: true

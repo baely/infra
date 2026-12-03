@@ -1,3 +1,5 @@
+name: study
+
 # Reference deployment for Studier.
 #
 # 1. Create a GitHub OAuth App (https://github.com/settings/developers):
@@ -18,10 +20,7 @@ services:
     #ports:
     #  - '8080:8080'
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.study.rule=Host(`study.baileys.dev`)
-      - traefik.http.services.study.loadbalancer.server.port=8080
+      - dokploy.domains=study.baileys.dev:8080
     environment:
       BASE_URL: https://study.baileys.dev
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set in .env}
@@ -43,6 +42,8 @@ services:
 
 volumes:
   studier-data:
+    external: true
+    name: githubcom_baely_study_studier-data
 
 networks:
   web:
