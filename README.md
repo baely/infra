@@ -19,11 +19,11 @@ What runs on the home server, and how it is wired. This repo is the source of tr
 1. Create the app or compose stack in Dokploy (project `apps`).
 2. Add a domain with HTTPS **off**, no custom entrypoint, and the container's real port.
 3. Pick the hostname for the audience you want (table above).
-4. Record it here in `docker/<name>/`: `app.yaml` for a single image, `compose.yaml` for a compose stack.
+4. Record it here in `docker/<name>/`: `app.yaml` for a single image, `deploy.yaml` for a compose stack.
 
 ## Layout
 
-- `docker/<name>/`: one folder per app. A single-image app has `app.yaml` (image, domains, mounts, env names). A compose stack has `compose.yaml` (what Dokploy runs), `env.example` (variable names) and `domains.yaml` (Dokploy domains).
+- `docker/<name>/`: one folder per app. A single-image app has `app.yaml` (image, domains, mounts, env names). A compose stack has `deploy.yaml` (what Dokploy runs), `env.example` (variable names) and `domains.yaml` (Dokploy domains).
 - `edge/`: the pieces that run outside Dokploy because Dokploy depends on them: traefik, pihole, registry, cloudflared, portainer.
 
 Four stacks (`ip`, `hop`, `redirector`, `staticer`) carry Traefik labels and join the `web` network, so the edge Traefik routes them directly. Their rules (raw IP, TCP, regex, catch-all) can't be written as Dokploy domains.
