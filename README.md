@@ -19,12 +19,11 @@ What runs on the home server, and how it is wired. This repo is the source of tr
 1. Create the app or compose stack in Dokploy (project `apps`).
 2. Add a domain with HTTPS **off**, no custom entrypoint, and the container's real port.
 3. Pick the hostname for the audience you want (table above).
-4. Record it here: `apps/<name>.yaml` for a single image, `stacks/<name>/` for a compose stack.
+4. Record it here in `docker/<name>/`: `app.yaml` for a single image, `compose.yaml` for a compose stack.
 
 ## Layout
 
-- `apps/`: single-image apps (image, domains, mounts, env names).
-- `stacks/`: compose stacks. `compose.yaml` is what Dokploy runs, `env.example` lists variable names, `domains.yaml` lists Dokploy domains.
+- `docker/<name>/`: one folder per app. A single-image app has `app.yaml` (image, domains, mounts, env names). A compose stack has `compose.yaml` (what Dokploy runs), `env.example` (variable names) and `domains.yaml` (Dokploy domains).
 - `edge/`: the pieces that run outside Dokploy because Dokploy depends on them: traefik, pihole, registry, cloudflared, portainer.
 
 Four stacks (`ip`, `hop`, `redirector`, `staticer`) carry Traefik labels and join the `web` network, so the edge Traefik routes them directly. Their rules (raw IP, TCP, regex, catch-all) can't be written as Dokploy domains.
@@ -33,34 +32,33 @@ Four stacks (`ip`, `hop`, `redirector`, `staticer`) carry Traefik labels and joi
 
 | Name | Kind | Hostnames |
 |---|---|---|
-| [chatwoot](stacks/chatwoot/) | stack | `chatwoot.xbd.au` |
-| [devhouse-mmo](stacks/devhouse-mmo/) | stack | `mmo.devh.se` |
-| [hop](stacks/hop/) | stack | routed by labels in the compose file |
-| [imgai](stacks/imgai/) | stack | `igen.selfrun.net`, `imgai.lc.xbd.au` |
-| [immich](stacks/immich/) | stack | `immich.xbd.au` |
-| [ip](stacks/ip/) | stack | routed by labels in the compose file |
-| [media](stacks/media/) | stack | `qbit.selfrun.net`, `qbit.int.xbd.au`, `jellyfin.int.xbd.au`, `flaresolverr.int.xbd.au`, `prowlarr.int.xbd.au`, `radarr.selfrun.net`, `radarr.int.xbd.au`, `sonarr.int.xbd.au`, `bazarr.int.xbd.au`, `autobrr.int.xbd.au`, `seerr.xbd.au`, `tautulli.int.xbd.au`, `wizarr.int.xbd.au`, `offline.int.xbd.au` |
-| [redirector](stacks/redirector/) | stack | routed by labels in the compose file |
-| [staticer](stacks/staticer/) | stack | routed by labels in the compose file |
-| [tdarr](stacks/tdarr/) | stack | `tdarr.int.xbd.au` |
-| [traccar](stacks/traccar/) | stack | `traccar.int.xbd.au`, `traccar.xbd.au`, `tp.xbd.au` |
-| [bank](apps/bank.yaml) | app | `bank.baileys.dev` |
-| [casino](apps/casino.yaml) | app | `casino.baileys.dev` |
-| [eink](apps/eink.yaml) | app | `timetable.baileys.dev` |
-| [hermes](apps/hermes.yaml) | app | `hermes.baileys.app`, `hermes.baileys.dev` |
-| [home-assistant](apps/home-assistant.yaml) | app | `ha.xbd.au` |
-| [invoice](apps/invoice.yaml) | app | `invoice.selfrun.net` |
-| [jumpbox](apps/jumpbox.yaml) | app (stopped) | `box.selfrun.net` |
-| [karma](apps/karma.yaml) | app | `karma.devhou.se` |
-| [location](apps/location.yaml) | app (stopped) | `track.baileys.dev` |
-| [menu](apps/menu.yaml) | app | `menu.baileys.dev` |
-| [notes](apps/notes.yaml) | app | `notes.baileys.dev` |
-| [officetracker](apps/officetracker.yaml) | app | `office.baileys.dev`, `officetracker.baileys.app` |
-| [plan](apps/plan.yaml) | app | `plan.devhou.se` |
-| [study](apps/study.yaml) | app | `study.baileys.dev` |
-| [txn](apps/txn.yaml) | app | `baileyneeds.coffee`, `events.baileys.dev`, `isbaileybutlerintheoffice.today` |
-| [uncovr](apps/uncovr.yaml) | app | `uncovr.baileys.dev` |
-| [workshop](apps/workshop.yaml) | app | `workshop.selfrun.net` |
+| [chatwoot](docker/chatwoot/) | stack | `chatwoot.xbd.au` |
+| [devhouse-mmo](docker/devhouse-mmo/) | stack | `mmo.devh.se` |
+| [hop](docker/hop/) | stack | routed by labels in the compose file |
+| [immich](docker/immich/) | stack | `immich.xbd.au` |
+| [ip](docker/ip/) | stack | routed by labels in the compose file |
+| [media](docker/media/) | stack | `qbit.selfrun.net`, `qbit.int.xbd.au`, `jellyfin.int.xbd.au`, `flaresolverr.int.xbd.au`, `prowlarr.int.xbd.au`, `radarr.selfrun.net`, `radarr.int.xbd.au`, `sonarr.int.xbd.au`, `bazarr.int.xbd.au`, `autobrr.int.xbd.au`, `seerr.xbd.au`, `tautulli.int.xbd.au`, `wizarr.int.xbd.au`, `offline.int.xbd.au` |
+| [redirector](docker/redirector/) | stack | routed by labels in the compose file |
+| [staticer](docker/staticer/) | stack | routed by labels in the compose file |
+| [tdarr](docker/tdarr/) | stack | `tdarr.int.xbd.au` |
+| [traccar](docker/traccar/) | stack | `traccar.int.xbd.au`, `traccar.xbd.au`, `tp.xbd.au` |
+| [bank](docker/bank/app.yaml) | app | `bank.baileys.dev` |
+| [casino](docker/casino/app.yaml) | app | `casino.baileys.dev` |
+| [eink](docker/eink/app.yaml) | app | `timetable.baileys.dev` |
+| [hermes](docker/hermes/app.yaml) | app | `hermes.baileys.app`, `hermes.baileys.dev` |
+| [home-assistant](docker/home-assistant/app.yaml) | app | `ha.xbd.au` |
+| [invoice](docker/invoice/app.yaml) | app | `invoice.selfrun.net` |
+| [jumpbox](docker/jumpbox/app.yaml) | app (stopped) | `box.selfrun.net` |
+| [karma](docker/karma/app.yaml) | app | `karma.devhou.se` |
+| [location](docker/location/app.yaml) | app (stopped) | `track.baileys.dev` |
+| [menu](docker/menu/app.yaml) | app | `menu.baileys.dev` |
+| [notes](docker/notes/app.yaml) | app | `notes.baileys.dev` |
+| [officetracker](docker/officetracker/app.yaml) | app | `office.baileys.dev`, `officetracker.baileys.app` |
+| [plan](docker/plan/app.yaml) | app | `plan.devhou.se` |
+| [study](docker/study/app.yaml) | app | `study.baileys.dev` |
+| [txn](docker/txn/app.yaml) | app | `baileyneeds.coffee`, `events.baileys.dev`, `isbaileybutlerintheoffice.today` |
+| [uncovr](docker/uncovr/app.yaml) | app | `uncovr.baileys.dev` |
+| [workshop](docker/workshop/app.yaml) | app | `workshop.selfrun.net` |
 
 ## Secrets
 

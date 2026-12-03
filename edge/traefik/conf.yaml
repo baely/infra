@@ -45,18 +45,6 @@ http:
       entryPoints:
         - tunnel
       service: dokploy
-    dokploy-lc-imgai:
-      rule: Host(`imgai.lc.xbd.au`)
-      priority: 5
-      entryPoints:
-        - websecure
-      middlewares:
-        - internal-only
-      tls:
-        certResolver: dev
-        domains:
-          - main: imgai.lc.xbd.au
-      service: dokploy
     dokploy-http-redirect:
       rule: HostRegexp(`^[a-z0-9-]+\.int\.xbd\.au$`) || HostRegexp(`^[a-z0-9-]+\.baileys\.(dev|app)$`) || HostRegexp(`^[a-z0-9-]+\.(devhou|devh)\.se$`) || HostRegexp(`^[a-z0-9-]+\.xbd\.au$`) || Host(`baileyneeds.coffee`) || Host(`isbaileybutlerintheoffice.today`)
       priority: 5
