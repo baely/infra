@@ -27,7 +27,7 @@ services:
     volumes:
       - /home/user/manual-deploys/hop/data:/data
     labels:
-      - dokploy.domains=hop.int.xbd.au:8080
+      - dokploy.domains=hop.selfrun.net:8080
     networks:
       - web
 

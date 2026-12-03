@@ -10,8 +10,8 @@ services:
       - /opt/traccar/logs:/opt/traccar/logs
       - traccardb:/opt/traccar/data
     labels:
-      - dokploy.domains=traccar.int.xbd.au:8082,traccar.xbd.au:5055
-      - baileys.public.url=https://traccar.int.xbd.au
+      - dokploy.domains=traccar.selfrun.net:8082,traccar.xbd.au:5055
+      - baileys.public.url=https://traccar.selfrun.net
       - baileys.public.title=Traccar
       - baileys.public.description=Device tracking
     networks:
