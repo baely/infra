@@ -1,0 +1,13 @@
+# Dokploy domains: HTTPS off, no custom entrypoint. The hostname decides the audience.
+- host: traccar.int.xbd.au
+  service: traccar
+  port: 8082
+  audience: LAN only
+- host: traccar.xbd.au
+  service: traccar
+  port: 5055
+  audience: public
+- host: tp.xbd.au
+  service: traccar-proxy
+  port: 8080
+  audience: public

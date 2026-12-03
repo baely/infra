@@ -1,0 +1,68 @@
+# imgai + igen behind a gluetun VPN sidecar
+# Rebuilt 2026-12-03 from the running containers; volumes are the originals.
+services:
+  gluetun:
+    image: "qmcgaw/gluetun:v3.40.0"
+    restart: unless-stopped
+    cap_add: ["NET_ADMIN"]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    healthcheck:
+      test: ["CMD-SHELL", "/gluetun-entrypoint healthcheck"]
+      interval: 5000ms
+      timeout: 5000ms
+      start_period: 90000ms
+      retries: 3
+    environment:
+      UPDATER_MIN_RATIO: ${GLUETUN__UPDATER_MIN_RATIO}
+      OPENVPN_PROTOCOL: ${GLUETUN__OPENVPN_PROTOCOL}
+      UPDATER_PERIOD: ${GLUETUN__UPDATER_PERIOD}
+      TZ: ${GLUETUN__TZ}
+      OPENVPN_PASSWORD: ${GLUETUN__OPENVPN_PASSWORD}
+      OPENVPN_ENDPOINT_PORT: ${GLUETUN__OPENVPN_ENDPOINT_PORT}
+      OPENVPN_CIPHERS: ${GLUETUN__OPENVPN_CIPHERS}
+      SERVER_REGIONS: ${GLUETUN__SERVER_REGIONS}
+      OPENVPN_USER: ${GLUETUN__OPENVPN_USER}
+      FIREWALL_INPUT_PORTS: ${GLUETUN__FIREWALL_INPUT_PORTS}
+      VPN_SERVICE_PROVIDER: ${GLUETUN__VPN_SERVICE_PROVIDER}
+    volumes:
+      - "imgai-gluetun:/gluetun"
+
+  imgai:
+    image: "registry.baileys.dev/imgai:latest"
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on: ["gluetun"]
+    environment:
+      TZ: ${IMGAI__TZ}
+      SIRAY_API_KEY: ${IMGAI__SIRAY_API_KEY}
+      IMGAI_CODE_HASH: ${IMGAI__IMGAI_CODE_HASH}
+      IMGAI_SESSION_SECRET: ${IMGAI__IMGAI_SESSION_SECRET}
+      SIRAY_CONSOLE_TOKEN: ${IMGAI__SIRAY_CONSOLE_TOKEN}
+      GLUETUN_CONTROL_ADDR: ${IMGAI__GLUETUN_CONTROL_ADDR}
+    volumes:
+      - "imgai-data:/data"
+
+  igen:
+    image: "registry.baileys.dev/imgai:latest"
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on: ["gluetun", "imgai"]
+    environment:
+      SIRAY_CONSOLE_TOKEN: ${IGEN__SIRAY_CONSOLE_TOKEN}
+      IMGAI_AUTH_MODE: ${IGEN__IMGAI_AUTH_MODE}
+      IMGAI_CF_TEAM_DOMAIN: ${IGEN__IMGAI_CF_TEAM_DOMAIN}
+      IMGAI_CF_AUD: ${IGEN__IMGAI_CF_AUD}
+      GLUETUN_CONTROL_ADDR: ${IGEN__GLUETUN_CONTROL_ADDR}
+      TZ: ${IGEN__TZ}
+      ADDR: ${IGEN__ADDR}
+      SIRAY_API_KEY: ${IGEN__SIRAY_API_KEY}
+    volumes:
+      - "igen-data:/data"
+
+volumes:
+  igen-data:
+    external: true
+  imgai-data:
+    external: true
+  imgai-gluetun:
+    external: true

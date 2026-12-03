@@ -1,0 +1,29 @@
+name: txn
+image: registry.baileys.dev/txn:latest
+status: running
+domains:
+  - host: baileyneeds.coffee
+    port: 8080
+    audience: public
+  - host: events.baileys.dev
+    port: 8080
+    audience: public
+  - host: isbaileybutlerintheoffice.today
+    port: 8080
+    audience: public
+mounts:
+  - type: volume
+    source: githubcom_baely_txn_txn-data
+    target: /data
+env:  # names only; values live in Dokploy
+  - UP_WEBHOOK_SECRET
+  - SLACK_WEBHOOK
+  - UP_ACCESS_TOKEN
+  - DB_NAME
+  - DB_HOST
+  - DB_PORT
+  - DB_USER
+  - ADMIN_SECRET_CODE
+  - IBBITOT_API_KEY
+  - COFFEE_BSSID
+  - DB_PASSWORD

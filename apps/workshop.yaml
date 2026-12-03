@@ -1,0 +1,16 @@
+name: workshop
+image: registry.baileys.dev/workshop-workshop
+status: running
+domains:
+  - host: workshop.selfrun.net
+    port: 3000
+    audience: Cloudflare Access (tunnel)
+mounts:
+  - type: volume
+    source: workshop_workshop-data
+    target: /data
+env:  # names only; values live in Dokploy
+  - WORKSHOP_SECRET_KEY
+  - WORKSHOP_PASSWORD
+  - TZ
+  - WORKSHOP_PUBLIC_URL

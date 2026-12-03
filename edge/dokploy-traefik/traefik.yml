@@ -1,0 +1,29 @@
+# Dokploy's Traefik. Sits BEHIND traefik-2 (~/traefik), which owns 80/443, TLS,
+# the LAN allowlist and the tunnel. No ports are published from this container.
+global:
+  sendAnonymousUsage: false
+providers:
+  swarm:
+    exposedByDefault: false
+    watch: true
+  docker:
+    exposedByDefault: false
+    watch: true
+    network: dokploy-network
+    # only containers Dokploy deployed; the pre-Dokploy stack belongs to traefik-2
+    constraints: "LabelRegex(`com.docker.compose.project.working_dir`, `^/etc/dokploy/`)"
+  file:
+    directory: /etc/dokploy/traefik/dynamic
+    watch: true
+entryPoints:
+  web:
+    address: :80
+    forwardedHeaders:
+      trustedIPs:
+        - 172.16.0.0/12
+        - "2401:2520:243c:0:b00b:1337::/96"   # the web network over IPv6, which is how traefik-2 reaches us
+  websecure:
+    address: :443
+api:
+  insecure: false
+  dashboard: false

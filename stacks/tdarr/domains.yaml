@@ -1,0 +1,5 @@
+# Dokploy domains: HTTPS off, no custom entrypoint. The hostname decides the audience.
+- host: tdarr.int.xbd.au
+  service: tdarr
+  port: 8265
+  audience: LAN only

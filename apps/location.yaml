@@ -1,0 +1,12 @@
+name: location
+image: registry.baileys.dev/locationdashboard:latest
+status: stopped (parked)
+domains:
+  - host: track.baileys.dev
+    port: 8080
+    audience: public
+env:  # names only; values live in Dokploy
+  - IBBITOT_URL
+  - UP_TOKEN
+  - IBBITOT_API_KEY
+  - TRACK_TOKEN

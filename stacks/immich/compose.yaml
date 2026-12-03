@@ -1,0 +1,52 @@
+# Immich (server, machine learning, postgres, redis)
+# Rebuilt 2026-12-03 from the running containers; volumes are the originals.
+services:
+  database:
+    image: "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23"
+    restart: always
+    shm_size: 134217728
+    environment:
+      POSTGRES_USER: ${DATABASE__POSTGRES_USER}
+      POSTGRES_DB: ${DATABASE__POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: ${DATABASE__POSTGRES_INITDB_ARGS}
+      POSTGRES_PASSWORD: ${DATABASE__POSTGRES_PASSWORD}
+    volumes:
+      - "/home/user/immich/postgres:/var/lib/postgresql/data"
+
+  redis:
+    image: "docker.io/redis:6.2-alpine@sha256:eaba718fecd1196d88533de7ba49bf903ad33664a92debb24660a922ecd9cac8"
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping || exit 1"]
+
+  immich-machine-learning:
+    image: "ghcr.io/immich-app/immich-machine-learning:v3.0.3"
+    restart: always
+    environment:
+      IMMICH_VERSION: ${IMMICH_MACHINE_LEARNING__IMMICH_VERSION}
+      UPLOAD_LOCATION: ${IMMICH_MACHINE_LEARNING__UPLOAD_LOCATION}
+      DB_DATA_LOCATION: ${IMMICH_MACHINE_LEARNING__DB_DATA_LOCATION}
+      DB_PASSWORD: ${IMMICH_MACHINE_LEARNING__DB_PASSWORD}
+      DB_USERNAME: ${IMMICH_MACHINE_LEARNING__DB_USERNAME}
+      DB_DATABASE_NAME: ${IMMICH_MACHINE_LEARNING__DB_DATABASE_NAME}
+    volumes:
+      - "immich_model-cache:/cache"
+
+  immich-server:
+    image: "ghcr.io/immich-app/immich-server:v3.0.3"
+    restart: always
+    depends_on: ["database", "redis"]
+    environment:
+      DB_USERNAME: ${IMMICH_SERVER__DB_USERNAME}
+      DB_DATABASE_NAME: ${IMMICH_SERVER__DB_DATABASE_NAME}
+      IMMICH_VERSION: ${IMMICH_SERVER__IMMICH_VERSION}
+      UPLOAD_LOCATION: ${IMMICH_SERVER__UPLOAD_LOCATION}
+      DB_DATA_LOCATION: ${IMMICH_SERVER__DB_DATA_LOCATION}
+      DB_PASSWORD: ${IMMICH_SERVER__DB_PASSWORD}
+    volumes:
+      - "/etc/localtime:/etc/localtime:ro"
+      - "/mnt/docker/immich/library:/usr/src/app/upload"
+
+volumes:
+  immich_model-cache:
+    external: true

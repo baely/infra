@@ -1,0 +1,25 @@
+# Tdarr server (720p phone copies)
+# Rebuilt 2026-12-03 from the running containers; volumes are the originals.
+services:
+  tdarr:
+    image: "ghcr.io/haveagitgat/tdarr:3.04.00"
+    restart: unless-stopped
+    ports: ["192.168.0.82:8266:8266/tcp"]
+    environment:
+      serverPort: ${TDARR__serverPort}
+      webUIPort: ${TDARR__webUIPort}
+      serverIP: ${TDARR__serverIP}
+      internalNode: ${TDARR__internalNode}
+      TZ: ${TDARR__TZ}
+    volumes:
+      - "/home/user/tdarr/configs:/app/configs"
+      - "/home/user/tdarr/logs:/app/logs"
+      - "/home/user/tdarr/server:/app/server"
+      - "/mnt/docker/media/movies:/media/movies"
+      - "/mnt/docker/media/tv:/media/tv"
+      - "/mnt/docker/tdarr-staging:/staging"
+      - "tdarr-cache:/temp"
+
+volumes:
+  tdarr-cache:
+    external: true

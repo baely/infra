@@ -1,0 +1,13 @@
+name: invoice
+image: registry.baileys.dev/invoice:latest
+status: running
+domains:
+  - host: invoice.selfrun.net
+    port: 8000
+    audience: Cloudflare Access (tunnel)
+mounts:
+  - type: volume
+    source: invoice_invoice-data
+    target: /app/data
+env:  # names only; values live in Dokploy
+  - TZ

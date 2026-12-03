@@ -1,0 +1,5 @@
+# Dokploy domains: HTTPS off, no custom entrypoint. The hostname decides the audience.
+- host: immich.xbd.au
+  service: immich-server
+  port: 2283
+  audience: public

@@ -1,0 +1,11 @@
+name: notes
+image: registry.baileys.dev/notes:latest
+status: running
+domains:
+  - host: notes.baileys.dev
+    port: 8080
+    audience: public
+mounts:
+  - type: volume
+    source: notes-data
+    target: /data

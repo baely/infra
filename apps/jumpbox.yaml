@@ -1,0 +1,16 @@
+name: jumpbox
+image: lscr.io/linuxserver/webtop:ubuntu-xfce
+status: stopped (parked)
+domains:
+  - host: box.selfrun.net
+    port: 3000
+    audience: Cloudflare Access (tunnel)
+mounts:
+  - type: volume
+    source: webtop
+    target: /config
+env:  # names only; values live in Dokploy
+  - PGID
+  - TZ
+  - TITLE
+  - PUID

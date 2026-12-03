@@ -1,0 +1,22 @@
+name: plan
+image: registry.baileys.dev/plan:latest
+status: running
+domains:
+  - host: plan.devhou.se
+    port: 8080
+    audience: public
+mounts:
+  - type: volume
+    source: plan-data
+    target: /data
+env:  # names only; values live in Dokploy
+  - BASE_URL
+  - OPENAI_REASONING
+  - GITHUB_ORG
+  - OPENAI_API_KEY
+  - GITHUB_TEAM
+  - OPENAI_MODEL
+  - SESSION_SECRET
+  - TZ
+  - GITHUB_CLIENT_SECRET
+  - GITHUB_CLIENT_ID

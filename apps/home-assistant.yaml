@@ -1,0 +1,11 @@
+name: home-assistant
+image: homeassistant/home-assistant:2026.7.4
+status: running
+domains:
+  - host: ha.xbd.au
+    port: 8123
+    audience: public
+mounts:
+  - type: volume
+    source: homeassistant
+    target: /config

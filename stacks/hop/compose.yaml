@@ -1,0 +1,34 @@
+# hop (bly.au short links) + hop-writer
+# Rebuilt 2026-12-03 from the running containers; volumes are the originals.
+services:
+  hop:
+    image: "registry.baileys.dev/hop:latest"
+    restart: unless-stopped
+    volumes:
+      - "/home/user/manual-deploys/hop/data:/data:ro"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.tcp.routers.hop.entrypoints=websecure"
+      - "traefik.tcp.routers.hop.rule=HostSNI(`bly.au`)"
+      - "traefik.tcp.routers.hop.tls=true"
+      - "traefik.tcp.services.hop.loadbalancer.server.port=8080"
+      - "traefik.docker.network=web"
+    networks: [default, web]
+
+  hop-writer:
+    image: "registry.baileys.dev/hop-writer:latest"
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - "/home/user/manual-deploys/hop/data:/data"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hop-writer.middlewares=internal-only@file"
+      - "traefik.http.routers.hop-writer.rule=Host(`hop.int.xbd.au`)"
+      - "traefik.http.services.hop-writer.loadbalancer.server.port=8080"
+      - "traefik.docker.network=web"
+    networks: [default, web]
+
+networks:
+  web:
+    external: true

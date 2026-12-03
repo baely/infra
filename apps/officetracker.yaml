@@ -1,0 +1,12 @@
+name: officetracker
+image: registry.baileys.dev/officetracker-mirror:latest
+status: running
+domains:
+  - host: office.baileys.dev
+    port: 8080
+    audience: public
+  - host: officetracker.baileys.app
+    port: 8080
+    audience: public
+env:  # names only; values live in Dokploy
+  - OFFICETRACKER_TOKEN
