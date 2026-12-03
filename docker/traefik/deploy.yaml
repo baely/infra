@@ -1,7 +1,7 @@
 # Edge: Traefik plus the read-only Docker API proxy it discovers containers through.
-# Hand-managed bootstrap layer (not deployed by coach). The project is named "edge",
-# not "traefik", so a coach deploy of docker/traefik in the infra repo cannot replace it.
-#   docker compose up -d        (from this directory)
+# Core service: hand-managed on the server (~/traefik), not deployed by Dokploy. The
+# project is named "edge", not "traefik", so nothing keyed on the directory name can replace it.
+#   docker compose up -d        (from ~/traefik)
 # Traefik has no Docker socket. It reads container labels over tcp://socket-proxy:2375,
 # which only answers GET on containers, events, ping and version.
 name: edge
@@ -25,16 +25,16 @@ services:
     restart: unless-stopped
     depends_on:
       - socket-proxy
-    # CF_API_KEY / CF_API_EMAIL for the DNS challenge
+    # CF_API_KEY / CF_API_EMAIL for the DNS challenge. Absolute, because the stack runs from ~/traefik.
     env_file: /home/user/github/infra/docker/traefik/.env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "2022:22"
+      - "8080:8080"
+      - "8082:8082"
     extra_hosts:
       - "host.docker.internal:172.17.0.1"
-    ports:
-      - 80:80
-      - 443:443
-      - 2022:22
-      - 8080:8080
-      - 8082:8082
     volumes:
       - acme:/acme
       - /home/user/traefik:/etc/traefik:ro
@@ -47,11 +47,12 @@ services:
 volumes:
   acme:
     external: true
+    name: acme
 
 networks:
   web:
     external: true
-  # No route out: only the proxy and its read-only clients (traefik, listing) join it.
+  # No route out: only the proxy and its read-only clients (traefik) join it.
   socket-proxy:
     name: socket-proxy
     internal: true

@@ -1,13 +1,15 @@
+# Repo: https://github.com/baely/eink
 name: eink
 
 services:
   eink:
     image: registry.baileys.dev/eink:v15
+    container_name: eink
     restart: unless-stopped
-    networks:
-      - web
     labels:
       - dokploy.domains=timetable.baileys.dev:8080
+    networks:
+      - web
 
 networks:
   web:

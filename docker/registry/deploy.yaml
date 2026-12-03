@@ -1,10 +1,11 @@
+# Core service: hand-managed on the server, not deployed by Dokploy.
 name: registry
 
 services:
   registry:
     image: registry:3.1.1
     container_name: registry
-    restart: always
+    restart: unless-stopped
     environment:
       OTEL_TRACES_EXPORTER: none
     volumes:

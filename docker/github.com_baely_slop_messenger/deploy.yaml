@@ -6,9 +6,9 @@ services:
     image: registry.baileys.dev/messenger:latest
     container_name: hermes
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
-      CHATWOOT_URL: "https://chatwoot.xbd.au"
+      CHATWOOT_URL: https://chatwoot.xbd.au
       CHATWOOT_ACCOUNT_ID: "1"
       CHATWOOT_INBOX_ID: "1"
       PORT: "8080"

@@ -6,10 +6,10 @@ services:
     image: registry.baileys.dev/amenu:latest
     container_name: menu
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
       AMENU_DATA_FILE: /data/menu.json
-      AMENU_ATTENDANCE_FILE: /data/attendance.json 
+      AMENU_ATTENDANCE_FILE: /data/attendance.json
     volumes:
       - amenu-data:/data
     labels:
@@ -23,6 +23,7 @@ services:
 volumes:
   amenu-data:
     external: true
+    name: amenu-data
 
 networks:
   web:

@@ -1,24 +1,30 @@
+# Chatwoot at https://chatwoot.xbd.au. Upgrades need a manual `rails db:migrate`,
+# so the image tag is pinned and bumped on purpose.
 name: chatwoot
 
-services:
-  base: &base
-    image: chatwoot/chatwoot:v4.16.1
-    env_file: .env
-    volumes:
-      - storage_data:/app/storage
+# Shared by rails and sidekiq. A top-level x- key, not a service, so it starts no container.
+x-base: &base
+  image: chatwoot/chatwoot:v4.16.1
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    RAILS_ENV: production
+    INSTALLATION_ENV: docker
+  volumes:
+    - storage_data:/app/storage
 
+services:
   rails:
     <<: *base
-    depends_on:
-      - postgres
-      - redis
-    environment:
-      - NODE_ENV=production
-      - RAILS_ENV=production
-      - INSTALLATION_ENV=docker
+    container_name: chatwoot-rails
     entrypoint: docker/entrypoints/rails.sh
-    command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
-    restart: always
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
     labels:
       - dokploy.domains=chatwoot.xbd.au:3000
     networks:
@@ -27,32 +33,33 @@ services:
 
   sidekiq:
     <<: *base
-    depends_on:
-      - postgres
-      - redis
-    environment:
-      - NODE_ENV=production
-      - RAILS_ENV=production
-      - INSTALLATION_ENV=docker
-    command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
-    restart: always
+    container_name: chatwoot-sidekiq
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
 
   postgres:
     image: pgvector/pgvector:pg16
-    restart: always
+    container_name: chatwoot-postgres
+    command: -p 5434
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_DB=chatwoot
-      - POSTGRES_USER=postgres
-      - POSTGRES_HOST=5434
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-    command: -p 5434
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -p 5434"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
   redis:
     image: redis:8.8.0-alpine
-    restart: always
-    command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+    container_name: chatwoot-redis
+    # REDIS_PASSWORD may be empty: redis is only reachable on the stack's own network.
+    command: ["sh", "-c", "redis-server --requirepass \"${REDIS_PASSWORD:-}\""]
+    restart: unless-stopped
     env_file: .env
     volumes:
       - redis_data:/data

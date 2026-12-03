@@ -6,12 +6,6 @@ jobs:
     name: Merge PR
     runs-on: ubuntu-latest
     steps:
-      - name: Generate App Token
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ secrets.INFRA_APP_ID }}
-          private-key: ${{ secrets.INFRA_APP_SECRET }}
       - name: Generate Approver App Token
         id: approver-app-token
         uses: actions/create-github-app-token@v3
@@ -28,13 +22,9 @@ jobs:
             src:
               - 'docker/**'
       - name: Approve
-        if: steps.changes.outputs.src == 'true'
+        # Only the owner's PRs: this runs on pull_request_target, so without the author
+        # check a PR from any fork touching docker/ would be approved too.
+        if: steps.changes.outputs.src == 'true' && github.event.pull_request.user.login == 'baely'
         uses: hmarr/auto-approve-action@v4
         with:
           github-token: ${{ steps.approver-app-token.outputs.token }}
-      - name: Automerge
-        if: github.event.pull_request.user.login == 'baileys-infra-manager[bot]'
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}

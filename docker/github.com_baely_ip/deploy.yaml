@@ -1,11 +1,12 @@
+# Repo: https://github.com/baely/ip
+# Raw Traefik labels: the hosts are IP addresses, which a Dokploy domain cannot express.
 name: ip
 
 services:
   ip:
     image: registry.baileys.dev/ip:latest
+    container_name: ip
     restart: unless-stopped
-    networks:
-      - web
     labels:
       - traefik.enable=true
       - traefik.docker.network=web
@@ -13,6 +14,8 @@ services:
       - traefik.http.routers.ip.tls=true
       - traefik.http.routers.ip.tls.certresolver=ipres
       - traefik.http.services.ip.loadbalancer.server.port=8080
+    networks:
+      - web
 
 networks:
   web:

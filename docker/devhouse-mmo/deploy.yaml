@@ -1,5 +1,4 @@
 # devhou-se/game online backend (#559). Image pushed by the "Deploy Online" workflow.
-# Update: docker compose pull && docker compose up -d
 name: devhouse-mmo
 
 services:
@@ -7,27 +6,31 @@ services:
     image: registry.baileys.dev/devhouse-online:latest
     container_name: devhouse-mmo
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
-      PUBLIC_URL: ${PUBLIC_URL}
-      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
-      DATABASE_URL: postgres://devhouse:${POSTGRES_PASSWORD}@postgres:5432/devhouse?sslmode=disable
+      PUBLIC_URL: ${PUBLIC_URL:?set in .env}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set in .env}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set in .env}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set in .env}
+      DATABASE_URL: postgres://devhouse:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/devhouse?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       LISTEN_ADDR: ":8080"
       SESSION_TTL: ${SESSION_TTL:-720h}
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
+    labels:
+      - dokploy.domains=mmo.devh.se:8080
+    networks:
+      - default
+      - web
     healthcheck:
       test: ["CMD", "/devhouse-online", "healthcheck"]
       interval: 30s
       timeout: 5s
       start_period: 30s
       retries: 3
-    networks: [default, web]
-    labels:
-      - dokploy.domains=mmo.devh.se:8080
 
   postgres:
     image: postgres:17-alpine
@@ -36,7 +39,7 @@ services:
     environment:
       POSTGRES_USER: devhouse
       POSTGRES_DB: devhouse
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
     volumes:
       - devhouse-mmo-pg:/var/lib/postgresql/data
     healthcheck:
@@ -49,8 +52,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: devhouse-mmo-redis
-    restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s

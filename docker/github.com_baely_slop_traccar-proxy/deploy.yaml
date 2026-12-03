@@ -1,11 +1,12 @@
-# Repo: https://github.com/baely/slop (traccar-proxy)
+# Repo: https://github.com/baely/slop (traccar-proxy/)
 name: traccar-proxy
 
 services:
   traccar-proxy:
     image: registry.baileys.dev/traccar-proxy:latest
+    container_name: traccar-proxy
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     volumes:
       - traccar-proxy-data:/data
     labels:

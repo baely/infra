@@ -6,10 +6,10 @@ services:
     image: registry.baileys.dev/officetracker-mirror:latest
     container_name: officetracker
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
       ADDR: ":8080"
-      UPSTREAM: "https://officetracker.com.au"
+      UPSTREAM: https://officetracker.com.au
     labels:
       - dokploy.domains=officetracker.baileys.app:8080,office.baileys.dev:8080
     networks:

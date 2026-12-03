@@ -21,6 +21,7 @@ services:
 volumes:
   notes-data:
     external: true
+    name: notes-data
 
 networks:
   web:
