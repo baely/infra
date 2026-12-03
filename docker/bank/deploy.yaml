@@ -1,30 +1,24 @@
-# Deployed directly via docker + ssh (not through baely/infra).
-# Source: /home/user/baileybank/src — rebuild with:
-#   docker build -t baileybank:latest src && docker compose up -d
-#
 # Bailey Bank: instant ChrisCoin transfers. GitHub OAuth sign-in.
-# bank.baileys.dev is covered by the *.baileys.dev cert on the websecure entrypoint.
+# Image is built from /home/user/baileybank/src and pushed to registry.baileys.dev.
 # One instance only: the ledger (events.jsonl) has a single writer. Back up bank-data.
 name: bank
 
 services:
   bank:
     image: registry.baileys.dev/baileybank:latest
+    container_name: bank
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
-      BANK_ENV: "production"
+      BANK_ENV: production
       BANK_ADDR: ":8080"
-      BANK_DATA_DIR: "/data"
-      BANK_BASE_URL: "https://bank.baileys.dev"
-      TZ: "Australia/Melbourne"
-    labels:
-      - dokploy.domains=bank.baileys.dev:8080
-      - baileys.public.url=https://bank.baileys.dev
-      - baileys.public.title=bank
-      - baileys.public.description=Instant ChrisCoin transfers
+      BANK_DATA_DIR: /data
+      BANK_BASE_URL: https://bank.baileys.dev
+      TZ: Australia/Melbourne
     volumes:
       - bank-data:/data
+    labels:
+      - dokploy.domains=bank.baileys.dev:8080
     networks:
       - web
 

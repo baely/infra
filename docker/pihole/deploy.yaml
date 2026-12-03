@@ -1,23 +1,24 @@
+# Core service: hand-managed on the server, not deployed by Dokploy.
 name: pihole
 
 services:
   pihole:
-    container_name: pihole
     image: pihole/pihole:2026.07.2
+    container_name: pihole
+    restart: unless-stopped
+    environment:
+      TZ: Australia/Melbourne
+      FTLCONF_webserver_api_password: ${PIHOLE_API_PASSWORD:?set in .env}
+      FTLCONF_dns_listeningMode: ALL
+      FTLCONF_misc_dnsmasq_lines: alias=160.222.159.13,192.168.0.82,255.255.255.255
     ports:
       - "53:53/tcp"
       - "53:53/udp"
       # admin UI: LAN address only
       - "192.168.0.82:8088:80/tcp"
-    environment:
-      TZ: 'Australia/Melbourne'
-      FTLCONF_webserver_api_password: ${PIHOLE_API_PASSWORD:?set in .env}
-      FTLCONF_dns_listeningMode: 'ALL'
-      FTLCONF_misc_dnsmasq_lines: 'alias=160.222.159.13,192.168.0.82,255.255.255.255'
     volumes:
       - pihole:/etc/pihole
-      - '/home/user/pihole/etc-dnsmasq.d:/etc/dnsmasq.d'
-    restart: unless-stopped
+      - /home/user/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     networks:
       dns:
         ipv4_address: 172.16.2.2
@@ -25,6 +26,7 @@ services:
 volumes:
   pihole:
     external: true
+    name: pihole
 
 networks:
   dns:

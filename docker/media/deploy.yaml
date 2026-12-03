@@ -1,242 +1,238 @@
+# Media stack: Plex and Jellyfin, the *arrs, and the VPN'd download client.
+# Config lives under ${BASE_PATH}/<app>/config, media under ${MEDIA_SHARE}.
+# Web UIs are on *.selfrun.net (Cloudflare Access); seerr is public at seerr.xbd.au.
 name: media
-
-networks:
-  web:
-    external: true
 
 services:
   plex:
     image: lscr.io/linuxserver/plex:latest
     container_name: plex
+    restart: unless-stopped
     network_mode: host
     environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-      - VERSION=docker
-      - PLEX_CLAIM=${PLEX_CLAIM}
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+      VERSION: docker
+      PLEX_CLAIM: ${PLEX_CLAIM:?set in .env}
     devices:
       - /dev/dri:/dev/dri
     volumes:
-      - ${BASE_PATH}/plex/config:/config
-      - ${MEDIA_SHARE}/media/tv:/tv
-      - ${MEDIA_SHARE}/media/movies:/movies
-    restart: unless-stopped
+      - ${BASE_PATH:?set in .env}/plex/config:/config
+      - ${MEDIA_SHARE:?set in .env}/media/tv:/tv
+      - ${MEDIA_SHARE:?set in .env}/media/movies:/movies
 
   jellyfin:
-#    image: lscr.io/linuxserver/jellyfin:latest
     image: jellyfin/jellyfin:12.0-rc5
     container_name: jellyfin
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ${BASE_PATH:?set in .env}/jellyfin/config:/config
+      - ${MEDIA_SHARE:?set in .env}/media/tv:/data/tvshows
+      - ${MEDIA_SHARE:?set in .env}/media/movies:/data/movies
+    labels:
+      - dokploy.domains=jellyfin.selfrun.net:8096
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=jellyfin.selfrun.net:8096"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    devices:
-      - /dev/dri:/dev/dri
-    volumes:
-      - ${BASE_PATH}/jellyfin/config:/config
-      - ${MEDIA_SHARE}/media/tv:/data/tvshows
-      - ${MEDIA_SHARE}/media/movies:/data/movies
-    restart: unless-stopped
 
   radarr:
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/radarr/config:/config
+      - ${MEDIA_SHARE:?set in .env}:/data
+    labels:
+      - dokploy.domains=radarr.selfrun.net:7878
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=radarr.selfrun.net:7878"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    volumes:
-      - ${BASE_PATH}/radarr/config:/config
-      - ${MEDIA_SHARE}:/data
-    restart: unless-stopped
 
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/sonarr/config:/config
+      - ${MEDIA_SHARE:?set in .env}:/data
+    labels:
+      - dokploy.domains=sonarr.selfrun.net:8989
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=sonarr.selfrun.net:8989"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    volumes:
-      - ${BASE_PATH}/sonarr/config:/config
-      - ${MEDIA_SHARE}:/data
-    restart: unless-stopped
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/bazarr/config:/config
+      - ${MEDIA_SHARE:?set in .env}:/data
+    labels:
+      - dokploy.domains=bazarr.selfrun.net:6767
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=bazarr.selfrun.net:6767"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    volumes:
-      - ${BASE_PATH}/bazarr/config:/config
-      - ${MEDIA_SHARE}:/data
-    restart: unless-stopped
 
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/prowlarr/config:/config
+    labels:
+      - dokploy.domains=prowlarr.selfrun.net:9696
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=prowlarr.selfrun.net:9696"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    volumes:
-      - ${BASE_PATH}/prowlarr/config:/config
-    restart: unless-stopped
 
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:latest
     container_name: flaresolverr
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: info
+      LOG_HTML: "false"
+      CAPTCHA_SOLVER: none
+      TZ: ${TZ:?set in .env}
+    labels:
+      - dokploy.domains=flaresolverr.selfrun.net:8191
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=flaresolverr.selfrun.net:8191"
-    environment:
-      - LOG_LEVEL=info
-      - LOG_HTML=false
-      - CAPTCHA_SOLVER=none
-      - TZ=${TZ}
-    restart: unless-stopped
 
   autobrr:
-    container_name: autobrr
     image: ghcr.io/autobrr/autobrr:latest
+    container_name: autobrr
     restart: unless-stopped
+    environment:
+      TZ: ${TZ:?set in .env}
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/autobrr/config:/config
+    labels:
+      - dokploy.domains=autobrr.selfrun.net:7474
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=autobrr.selfrun.net:7474"
-    environment:
-      - TZ=${TZ}
-      - PUID=${PUID}
-      - PGID=${GUID}
-    volumes:
-      - ${BASE_PATH}/autobrr/config:/config
 
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
-    init: true
     container_name: seerr
+    init: true
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: debug
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+      PORT: "5055"
+    volumes:
+      - ${BASE_PATH:?set in .env}/seer/config:/app/config
+      - ${MEDIA_SHARE:?set in .env}:/data
+    labels:
+      - dokploy.domains=seerr.xbd.au:5055
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=seerr.xbd.au:5055"
-    environment:
-      - LOG_LEVEL=debug
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-      - PORT=5055
-    volumes:
-      - ${BASE_PATH}/seer/config:/app/config
-      - ${MEDIA_SHARE}:/data
-    restart: unless-stopped
 
   qbit-vpn:
     image: binhex/arch-qbittorrentvpn:latest
     container_name: qbit-vpn
-    mem_limit: 6g
-    memswap_limit: 6g
-    networks:
-      # `default` so the *arrs reach the webui by name; `web` for traefik
-      - default
-      - web
-    labels:
-      - "dokploy.domains=qbit.selfrun.net:8090"
-    cap_add:
-      - NET_ADMIN
+    restart: unless-stopped
     environment:
-      - PUID=0
-      - PGID=0
-      - UMASK=000
-      - TZ=${TZ}
-      - WEBUI_PORT=8090
-      - VPN_ENABLED=yes
-      - VPN_USER=${VPN_USER}
-      - VPN_PASS=${VPN_PASS}
-      - VPN_PROV=pia
-      - VPN_CLIENT=wireguard
-      - STRICT_PORT_FORWARD=yes
-      # docker ranges included so traefik (bridge, 172.17.x) can reach the webui
-      - LAN_NETWORK=192.168.0.0/24,172.16.0.0/12
-      - ENABLE_STARTUP_SCRIPTS=no
-      - NAME_SERVERS=1.1.1.1,1.0.0.1
-      - ENABLE_PRIVOXY=yes
-    sysctls:
-      - net.ipv4.conf.all.src_valid_mark=1
-    privileged: true
+      PUID: "0"
+      PGID: "0"
+      UMASK: "000"
+      TZ: ${TZ:?set in .env}
+      WEBUI_PORT: "8090"
+      VPN_ENABLED: "yes"
+      VPN_USER: ${VPN_USER:?set in .env}
+      VPN_PASS: ${VPN_PASS:?set in .env}
+      VPN_PROV: pia
+      VPN_CLIENT: wireguard
+      STRICT_PORT_FORWARD: "yes"
+      # docker ranges included so the proxies and the *arrs can reach the webui
+      LAN_NETWORK: 192.168.0.0/24,172.16.0.0/12
+      ENABLE_STARTUP_SCRIPTS: "no"
+      NAME_SERVERS: 1.1.1.1,1.0.0.1
+      ENABLE_PRIVOXY: "yes"
     ports:
-      # webui now behind traefik (qbit.selfrun.net); peering rides the VPN tunnel
+      # webui is behind the proxy (qbit.selfrun.net); peering rides the VPN tunnel
       # privoxy: LAN address only
-      - 192.168.0.82:8118:8118
+      - "192.168.0.82:8118:8118"
     devices:
       - /dev/dri:/dev/dri
     volumes:
-      - ${BASE_PATH}/qbittorrent/config:/config
-      - ${MEDIA_SHARE}:/data
+      - ${BASE_PATH:?set in .env}/qbittorrent/config:/config
+      - ${MEDIA_SHARE:?set in .env}:/data
       - /etc/localtime:/etc/localtime:ro
-    restart: unless-stopped
+    labels:
+      - dokploy.domains=qbit.selfrun.net:8090
+    networks:
+      # `default` so the *arrs reach the webui by name; `web` for the proxy
+      - default
+      - web
+    cap_add:
+      - NET_ADMIN
+    privileged: true
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    mem_limit: 6g
+    memswap_limit: 6g
 
   tautulli:
     image: lscr.io/linuxserver/tautulli:latest
     container_name: tautulli
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
+      TZ: ${TZ:?set in .env}
+    volumes:
+      - ${BASE_PATH:?set in .env}/tautulli/config:/config
+    labels:
+      - dokploy.domains=tautulli.selfrun.net:8181
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=tautulli.selfrun.net:8181"
-    environment:
-      - PUID=${PUID}
-      - PGID=${GUID}
-      - TZ=${TZ}
-    volumes:
-      - ${BASE_PATH}/tautulli/config:/config
-    restart: unless-stopped
 
   decluttarr:
     image: ghcr.io/manimatter/decluttarr:latest
     container_name: decluttarr
     restart: unless-stopped
-    networks:
-      - default
     environment:
-      TZ: ${TZ}
-      PUID: ${PUID}
-      PGID: ${GUID}
+      TZ: ${TZ:?set in .env}
+      PUID: ${PUID:?set in .env}
+      PGID: ${GUID:?set in .env}
 
       LOG_LEVEL: INFO
       TEST_RUN: "True" # Review the logs, then flip to "False" to let it actually remove/act
-      TIMER: 10
+      TIMER: "10"
 
       REMOVE_FAILED_DOWNLOADS: "True"
       REMOVE_FAILED_IMPORTS: "True"
@@ -250,11 +246,11 @@ services:
 
       SONARR: >
         - base_url: "http://sonarr:8989"
-          api_key: "${SONARR_API_KEY}"
+          api_key: "${SONARR_API_KEY:?set in .env}"
 
       RADARR: >
         - base_url: "http://radarr:7878"
-          api_key: "${RADARR_API_KEY}"
+          api_key: "${RADARR_API_KEY:?set in .env}"
 
       # QBITTORRENT: add this back once you have the WebUI password (or an API key, qBit 5.2+) —
       # the current admin password is PBKDF2-hashed in qBittorrent.conf and unrecoverable.
@@ -262,16 +258,21 @@ services:
       #   - base_url: "http://qbit-vpn:8090"
       #     username: "admin"
       #     password: "<webui password>"
+    networks:
+      - default
 
   wizarr:
-    container_name: wizarr
     image: ghcr.io/wizarrrr/wizarr:latest
+    container_name: wizarr
+    restart: unless-stopped
+    volumes:
+      - ${BASE_PATH:?set in .env}/wizarr/data/database:/data/database
+    labels:
+      - dokploy.domains=wizarr.selfrun.net:5690
     networks:
       - default
       - web
-    labels:
-      - "dokploy.domains=wizarr.selfrun.net:5690"
-    volumes:
-      - ${BASE_PATH}/wizarr/data/database:/data/database
-    restart: unless-stopped
 
+networks:
+  web:
+    external: true

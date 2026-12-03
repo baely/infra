@@ -1,5 +1,5 @@
 # Offline: pick a movie from Radarr and queue a 720p phone copy in Tdarr
-# (see ~/tdarr). Behind Cloudflare Access at https://offline.selfrun.net.
+# (see ../tdarr). Behind Cloudflare Access at https://offline.selfrun.net.
 name: offline
 
 services:
@@ -8,15 +8,15 @@ services:
     container_name: offline
     restart: unless-stopped
     environment:
-      RADARR_API_KEY: ${RADARR_API_KEY}
-      TZ: Australia/Sydney
+      RADARR_API_KEY: ${RADARR_API_KEY:?set in .env}
+      TZ: Australia/Melbourne
     volumes:
       # Read-only: only used to check whether a "- 720p.mkv" copy exists yet.
       - /mnt/docker/media/movies:/media/movies:ro
-    networks:
-      - web
     labels:
       - dokploy.domains=offline.selfrun.net:8080
+    networks:
+      - web
 
 networks:
   web:

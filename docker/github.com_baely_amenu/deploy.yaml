@@ -6,23 +6,21 @@ services:
     image: registry.baileys.dev/amenu:latest
     container_name: menu
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
       AMENU_DATA_FILE: /data/menu.json
-      AMENU_ATTENDANCE_FILE: /data/attendance.json 
+      AMENU_ATTENDANCE_FILE: /data/attendance.json
     volumes:
       - amenu-data:/data
     labels:
       - dokploy.domains=menu.baileys.dev:8080
-      - baileys.public.url=https://menu.baileys.dev
-      - baileys.public.title=Menu
-      - baileys.public.description=Upcoming menu for the week
     networks:
       - web
 
 volumes:
   amenu-data:
     external: true
+    name: amenu-data
 
 networks:
   web:

@@ -6,7 +6,7 @@ services:
     image: registry.baileys.dev/uncovr:latest
     container_name: uncovr
     restart: unless-stopped
-    env_file: ".env"
+    env_file: .env
     environment:
       PORT: "8787"
       UNCOVR_DATA_DIR: /data

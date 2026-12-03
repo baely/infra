@@ -1,29 +1,29 @@
 # Repo: https://github.com/baely/slop (hop/)
-# Ref: a53bd48cc69c2b5572e6988cc6c447ce8adbdaa8
+# hop keeps raw Traefik labels: it is a TCP router on bly.au, which a Dokploy domain cannot express.
 name: hop
 
 services:
   hop:
     image: registry.baileys.dev/hop:latest
+    container_name: hop
     restart: unless-stopped
     volumes:
       - /home/user/manual-deploys/hop/data:/data:ro
     labels:
       - traefik.enable=true
+      - traefik.docker.network=web
       - traefik.tcp.routers.hop.entrypoints=websecure
       - traefik.tcp.routers.hop.rule=HostSNI(`bly.au`)
       - traefik.tcp.routers.hop.tls=true
       - traefik.tcp.services.hop.loadbalancer.server.port=8080
-      - baileys.public.url=https://bly.au
-      - baileys.public.title=hop
-      - baileys.public.description=Short links
     networks:
       - web
 
   hop-writer:
     image: registry.baileys.dev/hop-writer:latest
-    restart: unless-stopped
+    container_name: hop-writer
     user: "1000:1000" # the host user, so data/links.txt stays hand-editable
+    restart: unless-stopped
     volumes:
       - /home/user/manual-deploys/hop/data:/data
     labels:

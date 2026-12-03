@@ -1,13 +1,14 @@
+# Core service: hand-managed on the server, not deployed by Dokploy.
 name: portainer
 
 services:
   portainer:
     image: portainer/portainer-ce:2.43.0
     container_name: portainer
-    restart: always
+    restart: unless-stopped
     ports:
       # break-glass access for when traefik is down; LAN address only
-      - 192.168.0.82:9000:9000
+      - "192.168.0.82:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
@@ -23,6 +24,7 @@ services:
 volumes:
   portainer_data:
     external: true
+    name: portainer_data
 
 networks:
   web:

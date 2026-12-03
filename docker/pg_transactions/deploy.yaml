@@ -1,21 +1,30 @@
+# Shared Postgres. Publishes no host port: consumers (traccar, txn) join the `pg`
+# network this stack creates and reach it as pg_transactions:5432.
 name: pg_transactions
 
 services:
   pg_transactions:
     image: postgres:16
     container_name: pg_transactions
-    restart: always
-    env_file: ".env"
+    restart: unless-stopped
+    env_file: .env
     environment:
       POSTGRES_DB: db
     volumes:
       - pgtransactions:/var/lib/postgresql/data
     networks:
       - pg
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d db"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
 volumes:
   pgtransactions:
     external: true
+    name: pgtransactions
 
 networks:
   pg:

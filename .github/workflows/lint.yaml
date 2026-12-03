@@ -1,0 +1,20 @@
+name: Lint
+on:
+  pull_request:
+    paths:
+      - docker/**
+      - .github/scripts/**
+      - .github/workflows/lint.yaml
+  workflow_dispatch:
+
+jobs:
+  compose:
+    name: Compose Style
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install PyYAML
+        run: python3 -c 'import yaml' 2>/dev/null || sudo apt-get install -y python3-yaml
+      - name: Lint compose files
+        run: python3 .github/scripts/lint-compose.py

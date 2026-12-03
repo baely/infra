@@ -1,13 +1,16 @@
+# devhou-se karma bot (Slack) with its web view at https://karma.devhou.se.
+# The Slack tokens are files on the host, mounted read-only.
 name: karma
 
 services:
   karma:
     image: registry.baileys.dev/devhouse-karma:local
+    container_name: karma
     restart: unless-stopped
     environment:
       KARMA_WEB_ONLY: "0"
-      SLACK_APP_ID: "A0CL9KVQA9W"
-      SLACK_TEAM_ID: "T08NFH5GR0C"
+      SLACK_APP_ID: A0CL9KVQA9W
+      SLACK_TEAM_ID: T08NFH5GR0C
       SLACK_CHANNEL_IDS: ""
       KARMA_ALL_JOINED_PUBLIC: "1"
       KARMA_NAME_LOOKUP: "1"
@@ -17,21 +20,21 @@ services:
       - data:/data
       - /home/user/devhouse-karma/temporary-setup/intake/.slack-secrets/app-token:/run/secrets/slack-app-token:ro
       - /home/user/devhouse-karma/temporary-setup/intake/.slack-secrets/bot-token:/run/secrets/slack-bot-token:ro
+    labels:
+      - dokploy.domains=karma.devhou.se:8080
     networks:
       - web
-    labels:
-      dokploy.domains: "karma.devhou.se:8080"
-    security_opt:
-      - no-new-privileges:true
     cap_drop:
       - ALL
+    security_opt:
+      - no-new-privileges:true
     read_only: true
-
-networks:
-  web:
-    external: true
 
 volumes:
   data:
     external: true
     name: devhouse-karma_data
+
+networks:
+  web:
+    external: true

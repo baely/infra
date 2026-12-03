@@ -1,20 +1,16 @@
 # Repo: https://github.com/baely/txn
-# Ref: bb99e557071928744f03519be01922466dba920d
-
 name: txn
 
 services:
   txn:
     image: registry.baileys.dev/txn:latest
+    container_name: txn
     restart: unless-stopped
-    labels:
-      - dokploy.domains=baileyneeds.coffee:8080,isbaileybutlerintheoffice.today:8080,events.baileys.dev:8080
-      - baileys.public.url=https://baileyneeds.coffee
-      - baileys.public.title=Caffeine Tracker
-      - baileys.public.description=Caffeine consumption based on location, electricity, and financial transactions
-    env_file: ".env"
+    env_file: .env
     volumes:
       - txn-data:/data
+    labels:
+      - dokploy.domains=baileyneeds.coffee:8080,isbaileybutlerintheoffice.today:8080,events.baileys.dev:8080
     networks:
       - web
       - pg

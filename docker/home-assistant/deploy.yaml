@@ -15,6 +15,7 @@ services:
 volumes:
   homeassistant:
     external: true
+    name: homeassistant
 
 networks:
   web:

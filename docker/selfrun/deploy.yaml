@@ -1,17 +1,17 @@
 # Public ingress for *.selfrun.net via Cloudflare Tunnel + Access.
 # Tunnel "selfrun" routes *.selfrun.net -> http://traefik-2:8081 (Traefik "tunnel" entrypoint,
-# not published on the host). To expose a service, give its router:
-#   traefik.http.routers.<name>.entrypoints=tunnel
-#   traefik.http.routers.<name>.rule=Host(`<name>.selfrun.net`)
-# TUNNEL_TOKEN lives in .env (not committed).
+# not published on the host). To expose a service there, give it a
+# `dokploy.domains=<name>.selfrun.net:<port>` label; see ../README.md.
+# Hand-run on the server (~/deploys/selfrun), not deployed by Dokploy.
 name: selfrun
 
 services:
   cloudflared:
     image: cloudflare/cloudflared:2026.10.7
+    container_name: cloudflared
     command: tunnel --no-autoupdate run
-    env_file: .env
     restart: unless-stopped
+    env_file: .env
     networks:
       - web
 

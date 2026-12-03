@@ -1,3 +1,5 @@
+# Traccar: web UI at https://traccar.selfrun.net (Cloudflare Access), device ingest
+# (port 5055) at https://traccar.xbd.au. Uses the shared Postgres over the `pg` network.
 name: traccar
 
 services:
@@ -11,9 +13,6 @@ services:
       - traccardb:/opt/traccar/data
     labels:
       - dokploy.domains=traccar.selfrun.net:8082,traccar.xbd.au:5055
-      - baileys.public.url=https://traccar.selfrun.net
-      - baileys.public.title=Traccar
-      - baileys.public.description=Device tracking
     networks:
       - web
       - pg
@@ -21,6 +20,7 @@ services:
 volumes:
   traccardb:
     external: true
+    name: traccardb
 
 networks:
   web:
