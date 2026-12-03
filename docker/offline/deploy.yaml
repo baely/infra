@@ -4,8 +4,7 @@ name: offline
 
 services:
   offline:
-    build: ./src
-    image: offline:latest
+    image: registry.baileys.dev/offline:latest
     container_name: offline
     restart: unless-stopped
     environment:
