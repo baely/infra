@@ -9,10 +9,7 @@ services:
     volumes:
       - traccar-proxy-data:/data
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.traccar-proxy.rule=Host(`tp.xbd.au`)
-      - traefik.http.services.traccar-proxy.loadbalancer.server.port=8080
+      - dokploy.domains=tp.xbd.au:8080
     networks:
       - web
 

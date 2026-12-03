@@ -4,7 +4,13 @@
 The Dokploy compose service is found by the `name:` at the top of deploy.yaml.
 Only services whose Dokploy description starts with "Managed by baely/infra" are
 touched; anything else is skipped, so a service is opted in on purpose.
-Env values stay in Dokploy; only the compose file comes from the repo.
+Env values stay in Dokploy; the compose file and the domains come from the repo.
+
+Domains: a service lists its hostnames in one label,
+    dokploy.domains=app.baileys.dev:8080,app.int.xbd.au:8080
+and this script makes Dokploy's domains for the stack match that list (adds,
+updates, removes). The hostname decides the audience at the edge:
+*.int.xbd.au is LAN only, *.selfrun.net is Cloudflare Access, the rest is public.
 """
 import json, os, re, sys, time, urllib.error, urllib.request
 
@@ -32,6 +38,45 @@ def api(path, body=None):
     return json.loads(text) if text.strip() else None
 
 
+def wanted_domains(compose):
+    """{(host): (service, port)} from the dokploy.domains labels in a compose file."""
+    out, service, in_services = {}, None, False
+    for line in compose.split("\n"):
+        if re.match(r"^[^\s#]", line):
+            in_services = line.startswith("services:")
+        elif in_services and (m := re.match(r"^  ([A-Za-z0-9_.-]+):\s*$", line)):
+            service = m.group(1)
+        elif m := re.match(r"""^\s+(?:- )?["']?dokploy\.domains\s*[=:]\s*["']?([^"'#]+?)["']?\s*$""", line):
+            if not (in_services and service):
+                sys.exit("::error::dokploy.domains label found outside a service")
+            for item in filter(None, (x.strip() for x in m.group(1).split(","))):
+                host, _, port = item.rpartition(":")
+                if not host or not port.isdigit():
+                    sys.exit(f"::error::bad dokploy.domains entry '{item}', expected host:port")
+                if host in out:
+                    sys.exit(f"::error::{host} is listed twice")
+                out[host] = (service, int(port))
+    return out
+
+
+def sync_domains(cid, current, want):
+    have = {d["host"]: d for d in current.get("domains") or []}
+    for host, d in have.items():
+        if host not in want:
+            api("domain.delete", {"domainId": d["domainId"]})
+            print(f"domain removed: {host}")
+    for host, (svc, port) in want.items():
+        body = {"host": host, "port": port, "serviceName": svc, "https": False, "certificateType": "none",
+                "path": "/", "domainType": "compose"}
+        d = have.get(host)
+        if d is None:
+            api("domain.create", body | {"composeId": cid})
+            print(f"domain added: {host} -> {svc}:{port}")
+        elif (d["serviceName"], d["port"]) != (svc, port):
+            api("domain.update", body | {"domainId": d["domainId"]})
+            print(f"domain updated: {host} -> {svc}:{port}")
+
+
 def main(service, ref, sha):
     path = f"docker/{service}/deploy.yaml"
     if not os.path.exists(path):
@@ -49,6 +94,7 @@ def main(service, ref, sha):
     if not (current.get("description") or "").startswith(MARK):
         print(f"::warning::{service}: Dokploy service '{name}' is not marked '{MARK}', skipped")
         return
+    sync_domains(cid, current, wanted_domains(compose))
     api("compose.update", {"composeId": cid, "sourceType": "raw", "composeFile": compose,
                            "description": f"{MARK} docker/{service} @ {sha[:7]} ({ref})"})
     api("compose.deploy", {"composeId": cid})

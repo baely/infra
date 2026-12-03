@@ -27,10 +27,7 @@ services:
     volumes:
       - /home/user/manual-deploys/hop/data:/data
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.hop-writer.rule=Host(`hop.int.xbd.au`)
-      - traefik.http.routers.hop-writer.middlewares=internal-only@file
-      - traefik.http.services.hop-writer.loadbalancer.server.port=8080
+      - dokploy.domains=hop.int.xbd.au:8080
     networks:
       - web
 

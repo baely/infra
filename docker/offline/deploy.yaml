@@ -16,11 +16,7 @@ services:
     networks:
       - web
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.offline.rule=Host(`offline.int.xbd.au`)
-      - traefik.http.routers.offline.middlewares=internal-only@file
-      - traefik.http.services.offline.loadbalancer.server.port=8080
+      - dokploy.domains=offline.int.xbd.au:8080
 
 networks:
   web:

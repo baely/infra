@@ -20,10 +20,7 @@ services:
     networks:
       - web
     labels:
-      traefik.enable: "true"
-      traefik.docker.network: web
-      traefik.http.routers.devhouse-karma.rule: "Host(`karma.devhou.se`)"
-      traefik.http.services.devhouse-karma.loadbalancer.server.port: "8080"
+      dokploy.domains: "karma.devhou.se:8080"
     security_opt:
       - no-new-privileges:true
     cap_drop:

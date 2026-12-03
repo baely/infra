@@ -19,10 +19,7 @@ services:
       BANK_BASE_URL: "https://bank.baileys.dev"
       TZ: "Australia/Melbourne"
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.bank.rule=Host(`bank.baileys.dev`)
-      - traefik.http.services.bank.loadbalancer.server.port=8080
+      - dokploy.domains=bank.baileys.dev:8080
       - baileys.public.url=https://bank.baileys.dev
       - baileys.public.title=bank
       - baileys.public.description=Instant ChrisCoin transfers

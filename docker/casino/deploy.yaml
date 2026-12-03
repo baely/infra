@@ -27,10 +27,7 @@ services:
     volumes:
       - /home/user/casino/github-app.pem:/run/secrets/github-app.pem:ro
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.casino.rule=Host(`casino.baileys.dev`)
-      - traefik.http.services.casino.loadbalancer.server.port=8080
+      - dokploy.domains=casino.baileys.dev:8080
       - baileys.public.url=https://casino.baileys.dev
       - baileys.public.title=casino
       - baileys.public.description=Roulette, slots and the Lucky Dip on Bailey Bank

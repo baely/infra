@@ -12,11 +12,7 @@ services:
     volumes:
       - invoice-data:/app/data
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.invoice.rule=Host(`invoice.selfrun.net`)
-      - traefik.http.routers.invoice.entrypoints=tunnel
-      - traefik.http.services.invoice.loadbalancer.server.port=8000
-      - traefik.docker.network=web
+      - dokploy.domains=invoice.selfrun.net:8000
     networks:
       - web
 

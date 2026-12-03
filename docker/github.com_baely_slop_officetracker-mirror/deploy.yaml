@@ -11,9 +11,7 @@ services:
       ADDR: ":8080"
       UPSTREAM: "https://officetracker.com.au"
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.officetracker.rule=Host(`officetracker.baileys.app`) || Host(`office.baileys.dev`)
-      - traefik.http.services.officetracker.loadbalancer.server.port=8080
+      - dokploy.domains=officetracker.baileys.app:8080,office.baileys.dev:8080
     networks:
       - web
 

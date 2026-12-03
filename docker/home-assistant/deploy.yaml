@@ -8,9 +8,7 @@ services:
     volumes:
       - homeassistant:/config
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.sleepywilliams.rule=Host(`ha.xbd.au`)
-      - traefik.http.services.sleepywilliams.loadbalancer.server.port=8123
+      - dokploy.domains=ha.xbd.au:8123
     networks:
       - web
 

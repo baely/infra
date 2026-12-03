@@ -21,12 +21,7 @@ services:
     networks:
       - web
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.workshop.entrypoints=tunnel
-      - traefik.http.routers.workshop.rule=Host(`workshop.selfrun.net`)
-      - traefik.http.routers.workshop.service=workshop
-      - traefik.http.services.workshop.loadbalancer.server.port=3000
+      - dokploy.domains=workshop.selfrun.net:3000
 volumes:
   workshop-data:
     external: true

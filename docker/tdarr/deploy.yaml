@@ -36,11 +36,7 @@ services:
       - /mnt/docker/tdarr-staging:/staging
       - tdarr-cache:/temp
     labels:
-      - traefik.enable=true
-      - traefik.docker.network=web
-      - traefik.http.routers.tdarr.rule=Host(`tdarr.int.xbd.au`)
-      - traefik.http.routers.tdarr.middlewares=internal-only@file
-      - traefik.http.services.tdarr.loadbalancer.server.port=8265
+      - dokploy.domains=tdarr.int.xbd.au:8265
 
 volumes:
   tdarr-cache:
