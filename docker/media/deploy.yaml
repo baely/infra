@@ -1,4 +1,4 @@
-name: ultimate-plex-stack
+name: media
 
 networks:
   web:
