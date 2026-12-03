@@ -45,18 +45,8 @@ http:
       entryPoints:
         - tunnel
       service: dokploy
-    dokploy-lc-imgai:
-      rule: Host(`imgai.lc.xbd.au`)
-      priority: 5
-      entryPoints:
-        - websecure
       middlewares:
-        - internal-only
-      tls:
-        certResolver: dev
-        domains:
-          - main: imgai.lc.xbd.au
-      service: dokploy
+        - tunnel-https-proto
     dokploy-http-redirect:
       rule: HostRegexp(`^[a-z0-9-]+\.int\.xbd\.au$`) || HostRegexp(`^[a-z0-9-]+\.baileys\.(dev|app)$`) || HostRegexp(`^[a-z0-9-]+\.(devhou|devh)\.se$`) || HostRegexp(`^[a-z0-9-]+\.xbd\.au$`) || Host(`baileyneeds.coffee`) || Host(`isbaileybutlerintheoffice.today`)
       priority: 5
@@ -86,6 +76,11 @@ http:
       insecureSkipVerify: true
 
   middlewares:
+    # Cloudflare serves *.selfrun.net over HTTPS; the tunnel hop is plain HTTP, so tell apps the truth
+    tunnel-https-proto:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: https
     https-redirect:
       redirectScheme:
         scheme: https
