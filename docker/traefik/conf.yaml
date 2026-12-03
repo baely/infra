@@ -1,19 +1,19 @@
 http:
   routers:
     nas:
-      rule: Host(`nas.int.xbd.au`)
+      rule: Host(`nas.selfrun.net`)
       entryPoints:
-        - websecure
+        - tunnel
       service: nas
       middlewares:
-        - internal-only
+        - tunnel-https-proto
     router:
-      rule: Host(`router.int.xbd.au`)
+      rule: Host(`router.selfrun.net`)
       entryPoints:
-        - websecure
+        - tunnel
       service: router
       middlewares:
-        - internal-only
+        - tunnel-https-proto
     bly-redirect:
       rule: Host(`bly.au`) || HostRegexp(`^.+\.bly\.au$`)
       entryPoints:

@@ -1,4 +1,4 @@
-# Tdarr server at https://tdarr.int.xbd.au. Transcoding runs on a node on the Mac
+# Tdarr server at https://tdarr.selfrun.net. Transcoding runs on a node on the Mac
 # (192.168.0.86), which connects to port 8266 and reads media straight off the NAS.
 # Web login is off (auth=false in configs/Tdarr_Server_Config.json); the UI is LAN-only via internal-only.
 #
@@ -36,7 +36,7 @@ services:
       - /mnt/docker/tdarr-staging:/staging
       - tdarr-cache:/temp
     labels:
-      - dokploy.domains=tdarr.int.xbd.au:8265
+      - dokploy.domains=tdarr.selfrun.net:8265
 
 volumes:
   tdarr-cache:

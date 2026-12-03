@@ -1,5 +1,5 @@
 # Offline: pick a movie from Radarr and queue a 720p phone copy in Tdarr
-# (see ~/tdarr). Internal-only at https://offline.int.xbd.au.
+# (see ~/tdarr). Behind Cloudflare Access at https://offline.selfrun.net.
 name: offline
 
 services:
@@ -16,7 +16,7 @@ services:
     networks:
       - web
     labels:
-      - dokploy.domains=offline.int.xbd.au:8080
+      - dokploy.domains=offline.selfrun.net:8080
 
 networks:
   web:
