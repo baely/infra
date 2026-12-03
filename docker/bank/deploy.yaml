@@ -9,7 +9,7 @@ name: bank
 
 services:
   bank:
-    image: baileybank:latest
+    image: registry.baileys.dev/baileybank:latest
     restart: unless-stopped
     env_file: ".env"
     environment:

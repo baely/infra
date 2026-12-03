@@ -10,7 +10,7 @@ name: casino
 
 services:
   casino:
-    image: casino:latest
+    image: registry.baileys.dev/casino:latest
     command: ["serve"]
     restart: unless-stopped
     env_file: ".env"
@@ -18,14 +18,14 @@ services:
       CASINO_ENV: "production"
       CASINO_ADDR: ":8080"
       CASINO_BASE_URL: "https://casino.baileys.dev"
-      BANK_URL: "http://bank-bank-1:8080"
+      BANK_URL: "http://bank:8080"
       BANK_PUBLIC_URL: "https://bank.baileys.dev"
       TZ: "Australia/Melbourne"
       # The GitHub App that commits the public bank ledger to baely/chriscoin-casino.
       CASINO_GITHUB_APP_ID: "5527074"
       CASINO_GITHUB_APP_KEY_FILE: /run/secrets/github-app.pem
     volumes:
-      - ./github-app.pem:/run/secrets/github-app.pem:ro
+      - /home/user/casino/github-app.pem:/run/secrets/github-app.pem:ro
     labels:
       - traefik.enable=true
       - traefik.docker.network=web

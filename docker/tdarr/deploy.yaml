@@ -28,9 +28,9 @@ services:
     networks:
       - web
     volumes:
-      - ./server:/app/server
-      - ./configs:/app/configs
-      - ./logs:/app/logs
+      - /home/user/tdarr/server:/app/server
+      - /home/user/tdarr/configs:/app/configs
+      - /home/user/tdarr/logs:/app/logs
       - /mnt/docker/media/movies:/media/movies
       - /mnt/docker/media/tv:/media/tv
       - /mnt/docker/tdarr-staging:/staging

@@ -1,3 +1,5 @@
+name: eink
+
 services:
   eink:
     image: registry.baileys.dev/eink:v15

@@ -62,6 +62,8 @@ services:
 
 volumes:
   model-cache:
+    external: true
+    name: immich_model-cache
 
 networks:
   web:

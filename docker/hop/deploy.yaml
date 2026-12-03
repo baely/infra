@@ -7,7 +7,7 @@ services:
     image: registry.baileys.dev/hop:latest
     restart: unless-stopped
     volumes:
-      - ./data:/data:ro
+      - /home/user/manual-deploys/hop/data:/data:ro
     labels:
       - traefik.enable=true
       - traefik.tcp.routers.hop.entrypoints=websecure
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
     user: "1000:1000" # the host user, so data/links.txt stays hand-editable
     volumes:
-      - ./data:/data
+      - /home/user/manual-deploys/hop/data:/data
     labels:
       - traefik.enable=true
       - traefik.http.routers.hop-writer.rule=Host(`hop.int.xbd.au`)

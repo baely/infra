@@ -5,7 +5,7 @@ name: invoice
 
 services:
   invoice:
-    image: invoice:latest
+    image: registry.baileys.dev/invoice:latest
     restart: unless-stopped
     environment:
       TZ: "Australia/Melbourne"
@@ -22,6 +22,8 @@ services:
 
 volumes:
   invoice-data:
+    external: true
+    name: invoice_invoice-data
 
 networks:
   web:

@@ -33,7 +33,11 @@ services:
 
 volumes:
   staticer-data:
+    external: true
+    name: staticer_staticer-data
   staticer-sites:
+    external: true
+    name: staticer_staticer-sites
 
 networks:
   web:

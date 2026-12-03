@@ -1,16 +1,22 @@
+name: karma
+
 services:
   karma:
-    image: devhouse-karma:local
-    build:
-      context: .
-      dockerfile: Dockerfile.runtime
+    image: registry.baileys.dev/devhouse-karma:local
     restart: unless-stopped
     environment:
-      KARMA_WEB_ONLY: "${KARMA_WEB_ONLY:-1}"
-      SLACK_TEAM_ID: "${SLACK_TEAM_ID:-}"
-      SLACK_CHANNEL_IDS: "${SLACK_CHANNEL_IDS:-}"
+      KARMA_WEB_ONLY: "0"
+      SLACK_APP_ID: "A0CL9KVQA9W"
+      SLACK_TEAM_ID: "T08NFH5GR0C"
+      SLACK_CHANNEL_IDS: ""
+      KARMA_ALL_JOINED_PUBLIC: "1"
+      KARMA_NAME_LOOKUP: "1"
+      SLACK_APP_TOKEN_FILE: /run/secrets/slack-app-token
+      SLACK_BOT_TOKEN_FILE: /run/secrets/slack-bot-token
     volumes:
       - data:/data
+      - /home/user/devhouse-karma/temporary-setup/intake/.slack-secrets/app-token:/run/secrets/slack-app-token:ro
+      - /home/user/devhouse-karma/temporary-setup/intake/.slack-secrets/bot-token:/run/secrets/slack-bot-token:ro
     networks:
       - web
     labels:
@@ -30,3 +36,5 @@ networks:
 
 volumes:
   data:
+    external: true
+    name: devhouse-karma_data

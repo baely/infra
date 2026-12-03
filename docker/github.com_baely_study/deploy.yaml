@@ -1,3 +1,5 @@
+name: study
+
 # Reference deployment for Studier.
 #
 # 1. Create a GitHub OAuth App (https://github.com/settings/developers):
@@ -43,6 +45,8 @@ services:
 
 volumes:
   studier-data:
+    external: true
+    name: githubcom_baely_study_studier-data
 
 networks:
   web:

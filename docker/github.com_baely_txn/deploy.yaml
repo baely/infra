@@ -1,6 +1,8 @@
 # Repo: https://github.com/baely/txn
 # Ref: bb99e557071928744f03519be01922466dba920d
 
+name: txn
+
 services:
   txn:
     image: registry.baileys.dev/txn:latest
@@ -22,6 +24,8 @@ services:
 
 volumes:
   txn-data:
+    external: true
+    name: githubcom_baely_txn_txn-data
 
 networks:
   web:

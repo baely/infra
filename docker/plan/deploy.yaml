@@ -9,7 +9,7 @@ name: plan
 
 services:
   plan:
-    image: plan:latest
+    image: registry.baileys.dev/plan:latest
     restart: unless-stopped
     env_file: ".env"
     environment:

@@ -31,6 +31,8 @@ services:
 
 volumes:
   uncovr-data:
+    external: true
+    name: uncovr_uncovr-data
 
 networks:
   web:

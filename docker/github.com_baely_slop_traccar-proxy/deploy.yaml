@@ -1,0 +1,26 @@
+# Repo: https://github.com/baely/slop (traccar-proxy)
+name: traccar-proxy
+
+services:
+  traccar-proxy:
+    image: registry.baileys.dev/traccar-proxy:latest
+    restart: unless-stopped
+    env_file: ".env"
+    volumes:
+      - traccar-proxy-data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.traccar-proxy.rule=Host(`tp.xbd.au`)
+      - traefik.http.services.traccar-proxy.loadbalancer.server.port=8080
+    networks:
+      - web
+
+volumes:
+  traccar-proxy-data:
+    external: true
+    name: traccar-proxy_traccar-proxy-data
+
+networks:
+  web:
+    external: true

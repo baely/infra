@@ -1,10 +1,12 @@
+name: workshop
+
 # Workshop behind https://workshop.selfrun.net (Cloudflare tunnel -> traefik "tunnel" entrypoint,
 # Cloudflare Access in front; Workshop also has its own password + authenticator sign-in).
 # src/ is a copy of the baely/workshop fork. Redeploy: rsync the source, then
 #   docker compose up -d --build     (check for running agents first: a restart re-attaches, but be careful)
 services:
   workshop:
-    build: ./src
+    image: registry.baileys.dev/workshop-workshop
     container_name: workshop
     restart: unless-stopped
     env_file: .env
@@ -27,6 +29,8 @@ services:
       - traefik.http.services.workshop.loadbalancer.server.port=3000
 volumes:
   workshop-data:
+    external: true
+    name: workshop_workshop-data
 networks:
   web:
     external: true
