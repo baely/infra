@@ -6,3 +6,6 @@
 *.env
 
 **/secrets.yaml
+# Python
+__pycache__/
+*.pyc
