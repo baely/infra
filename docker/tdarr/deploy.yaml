@@ -1,25 +1,51 @@
-# Tdarr server (720p phone copies)
-# Rebuilt 2026-12-03 from the running containers; volumes are the originals.
+# Tdarr server at https://tdarr.int.xbd.au. Transcoding runs on a node on the Mac
+# (192.168.0.86), which connects to port 8266 and reads media straight off the NAS.
+# Web login is off (auth=false in configs/Tdarr_Server_Config.json); the UI is LAN-only via internal-only.
+#
+# The Mac writes over NFS as uid 501, which can't write into the library folders
+# (owned 1000:1000, 755), so the flow writes "- 720p" copies into
+# /mnt/docker/tdarr-staging and ~/tdarr/mover.sh moves them into place as uid 1000.
+name: tdarr
+
 services:
   tdarr:
-    image: "ghcr.io/haveagitgat/tdarr:3.04.00"
+    image: ghcr.io/haveagitgat/tdarr:3.04.00
+    container_name: tdarr
     restart: unless-stopped
-    ports: ["192.168.0.82:8266:8266/tcp"]
     environment:
-      serverPort: ${TDARR__serverPort}
-      webUIPort: ${TDARR__webUIPort}
-      serverIP: ${TDARR__serverIP}
-      internalNode: ${TDARR__internalNode}
-      TZ: ${TDARR__TZ}
+      serverIP: 0.0.0.0
+      serverPort: "8266"
+      webUIPort: "8265"
+      internalNode: "false"
+      inContainer: "true"
+      PUID: "1000"
+      PGID: "1000"
+      UMASK: "002"
+      TZ: Australia/Sydney
+    ports:
+      # Node connections from the Mac (LAN only; no router forward).
+      - "192.168.0.82:8266:8266"
+    networks:
+      - web
     volumes:
-      - "/home/user/tdarr/configs:/app/configs"
-      - "/home/user/tdarr/logs:/app/logs"
-      - "/home/user/tdarr/server:/app/server"
-      - "/mnt/docker/media/movies:/media/movies"
-      - "/mnt/docker/media/tv:/media/tv"
-      - "/mnt/docker/tdarr-staging:/staging"
-      - "tdarr-cache:/temp"
+      - ./server:/app/server
+      - ./configs:/app/configs
+      - ./logs:/app/logs
+      - /mnt/docker/media/movies:/media/movies
+      - /mnt/docker/media/tv:/media/tv
+      - /mnt/docker/tdarr-staging:/staging
+      - tdarr-cache:/temp
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.tdarr.rule=Host(`tdarr.int.xbd.au`)
+      - traefik.http.routers.tdarr.middlewares=internal-only@file
+      - traefik.http.services.tdarr.loadbalancer.server.port=8265
 
 volumes:
   tdarr-cache:
+    name: tdarr-cache
+
+networks:
+  web:
     external: true

@@ -1,7 +1,0 @@
-name: eink
-image: registry.baileys.dev/eink:v15
-status: running
-domains:
-  - host: timetable.baileys.dev
-    port: 8080
-    audience: public

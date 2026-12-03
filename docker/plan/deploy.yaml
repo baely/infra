@@ -1,0 +1,41 @@
+# Deployed directly via docker + ssh (not through baely/infra).
+# Source: /home/user/plan/src — rebuild with:
+#   docker build -t plan:latest src && docker compose up -d
+#
+# Shared trip plan page, edited by prompting an AI. GitHub OAuth, restricted to devhou-se/dev.
+# .env needs SESSION_SECRET, GITHUB_CLIENT_ID/SECRET and OPENAI_API_KEY (+ optional OPENAI_MODEL, OPENAI_REASONING).
+# plan.devhou.se is covered by the *.devhou.se cert on the websecure entrypoint.
+name: plan
+
+services:
+  plan:
+    image: plan:latest
+    restart: unless-stopped
+    env_file: ".env"
+    environment:
+      ADDR: ":8080"
+      DATA_DIR: "/data"
+      BASE_URL: "https://plan.devhou.se"
+      GITHUB_ORG: "devhou-se"
+      GITHUB_TEAM: "dev"
+      TZ: "Australia/Melbourne"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.plan.rule=Host(`plan.devhou.se`)
+      - traefik.http.services.plan.loadbalancer.server.port=8080
+      - baileys.public.url=https://plan.devhou.se
+      - baileys.public.title=plan
+      - baileys.public.description=The devhou-se trip plan
+    volumes:
+      - plan-data:/data
+    networks:
+      - web
+
+volumes:
+  plan-data:
+    name: plan-data
+
+networks:
+  web:
+    external: true

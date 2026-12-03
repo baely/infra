@@ -1,45 +1,37 @@
-# Traccar: device tracking server, its ingest proxy, and the Postgres it stores to.
-# Migrated 2026-12-03 from three hand-run containers; volumes are the originals.
-services:
-  pg_transactions:
-    image: postgres:16
-    restart: always
-    environment:
-      POSTGRES_DB: ${PG_POSTGRES_DB}
-      POSTGRES_USER: ${PG_POSTGRES_USER}
-      POSTGRES_PASSWORD: ${PG_POSTGRES_PASSWORD}
-    volumes:
-      - pgtransactions:/var/lib/postgresql/data
+name: traccar
 
+services:
   traccar:
     image: traccar/traccar:6.14.5
+    container_name: traccar
     restart: unless-stopped
-    depends_on:
-      - pg_transactions
     volumes:
       - /opt/traccar/traccar.xml:/opt/traccar/conf/traccar.xml
       - /opt/traccar/logs:/opt/traccar/logs
       - traccardb:/opt/traccar/data
-
-  traccar-proxy:
-    image: registry.baileys.dev/traccar-proxy:latest
-    restart: unless-stopped
-    depends_on:
-      - traccar
-    environment:
-      DEVICE_TRACCARORG: ${TP_DEVICE_TRACCARORG}
-      TOKEN: ${TP_TOKEN}
-      TARGET_TRACCAR: ${TP_TARGET_TRACCAR}
-      TARGET_UNCOVR: ${TP_TARGET_UNCOVR}
-      TARGET_TRACCARORG: ${TP_TARGET_TRACCARORG}
-    volumes:
-      - traccar-proxy-data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.traccar-web.rule=Host(`traccar.int.xbd.au`)
+      - traefik.http.routers.traccar-web.service=traccar-web
+      - traefik.http.routers.traccar-web.middlewares=internal-only@file
+      - traefik.http.services.traccar-web.loadbalancer.server.port=8082
+      - traefik.http.routers.traccar.rule=Host(`traccar.xbd.au`)
+      - traefik.http.routers.traccar.service=traccar
+      - traefik.http.services.traccar.loadbalancer.server.port=5055
+      - baileys.public.url=https://traccar.int.xbd.au
+      - baileys.public.title=Traccar
+      - baileys.public.description=Device tracking
+    networks:
+      - web
+      - pg
 
 volumes:
-  pgtransactions:
-    external: true
   traccardb:
     external: true
-  traccar-proxy-data:
+
+networks:
+  web:
     external: true
-    name: traccar-proxy_traccar-proxy-data
+  pg:
+    external: true

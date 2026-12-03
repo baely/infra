@@ -1,8 +1,11 @@
-# devhou-se/game online backend. Image pushed by the "Deploy Online" workflow.
-# Update: Redeploy in Dokploy (pulls :latest). Migrated 2026-12-03; the Postgres volume is the original.
+# devhou-se/game online backend (#559). Image pushed by the "Deploy Online" workflow.
+# Update: docker compose pull && docker compose up -d
+name: devhouse-mmo
+
 services:
   online:
     image: registry.baileys.dev/devhouse-online:latest
+    container_name: devhouse-mmo
     restart: unless-stopped
     environment:
       PUBLIC_URL: ${PUBLIC_URL}
@@ -22,9 +25,26 @@ services:
       timeout: 5s
       start_period: 30s
       retries: 3
+    networks: [default, web]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.devhouse-mmo.rule=Host(`mmo.devh.se`)
+      - traefik.http.routers.devhouse-mmo.entrypoints=websecure
+      - traefik.http.routers.devhouse-mmo.tls.certresolver=dev
+      - traefik.http.routers.devhouse-mmo.tls.domains[0].main=mmo.devh.se
+      - traefik.http.routers.devhouse-mmo.service=devhouse-mmo
+      - traefik.http.services.devhouse-mmo.loadbalancer.server.port=8080
+      - traefik.http.routers.devhouse-mmo-http.rule=Host(`mmo.devh.se`)
+      - traefik.http.routers.devhouse-mmo-http.entrypoints=web
+      - traefik.http.routers.devhouse-mmo-http.middlewares=devhouse-mmo-https
+      - traefik.http.routers.devhouse-mmo-http.service=devhouse-mmo
+      - traefik.http.middlewares.devhouse-mmo-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.devhouse-mmo-https.redirectscheme.permanent=true
 
   postgres:
     image: postgres:17-alpine
+    container_name: devhouse-mmo-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: devhouse
@@ -41,6 +61,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: devhouse-mmo-redis
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
@@ -51,4 +72,8 @@ services:
 
 volumes:
   devhouse-mmo-pg:
+    name: devhouse-mmo-pg
+
+networks:
+  web:
     external: true

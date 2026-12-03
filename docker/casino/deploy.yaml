@@ -1,0 +1,42 @@
+# Deployed directly via docker + ssh (not through baely/infra).
+# Source: /home/user/casino/src (github.com/baely/chriscoin-casino). Rebuild with:
+#   docker build -t casino:latest src && docker compose up -d
+#
+# ChrisCoin Casino, live. Keeps no balances: every bet is settled by Bailey Bank
+# (bank-bank-1 on the web network) between the player and the baely/Casino bucket.
+# Players sign in through Bailey Bank (bank.baileys.dev/auth/app); no GitHub app of its own.
+# casino.baileys.dev is covered by the *.baileys.dev cert on the websecure entrypoint.
+name: casino
+
+services:
+  casino:
+    image: casino:latest
+    command: ["serve"]
+    restart: unless-stopped
+    env_file: ".env"
+    environment:
+      CASINO_ENV: "production"
+      CASINO_ADDR: ":8080"
+      CASINO_BASE_URL: "https://casino.baileys.dev"
+      BANK_URL: "http://bank-bank-1:8080"
+      BANK_PUBLIC_URL: "https://bank.baileys.dev"
+      TZ: "Australia/Melbourne"
+      # The GitHub App that commits the public bank ledger to baely/chriscoin-casino.
+      CASINO_GITHUB_APP_ID: "5527074"
+      CASINO_GITHUB_APP_KEY_FILE: /run/secrets/github-app.pem
+    volumes:
+      - ./github-app.pem:/run/secrets/github-app.pem:ro
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.casino.rule=Host(`casino.baileys.dev`)
+      - traefik.http.services.casino.loadbalancer.server.port=8080
+      - baileys.public.url=https://casino.baileys.dev
+      - baileys.public.title=casino
+      - baileys.public.description=Roulette, slots and the Lucky Dip on Bailey Bank
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

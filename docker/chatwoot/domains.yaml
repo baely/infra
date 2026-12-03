@@ -1,5 +1,0 @@
-# Dokploy domains: HTTPS off, no custom entrypoint. The hostname decides the audience.
-- host: chatwoot.xbd.au
-  service: rails
-  port: 3000
-  audience: public

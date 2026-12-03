@@ -1,0 +1,24 @@
+services:
+  karma:
+    environment:
+      KARMA_WEB_ONLY: "0"
+      SLACK_APP_ID: "A0CL9KVQA9W"
+      SLACK_TEAM_ID: "T08NFH5GR0C"
+      SLACK_CHANNEL_IDS: ""
+      KARMA_ALL_JOINED_PUBLIC: "1"
+      KARMA_NAME_LOOKUP: "1"
+      SLACK_APP_TOKEN_FILE: /run/secrets/slack-app-token
+      SLACK_BOT_TOKEN_FILE: /run/secrets/slack-bot-token
+    volumes:
+      - type: bind
+        source: ./temporary-setup/intake/.slack-secrets/app-token
+        target: /run/secrets/slack-app-token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./temporary-setup/intake/.slack-secrets/bot-token
+        target: /run/secrets/slack-bot-token
+        read_only: true
+        bind:
+          create_host_path: false

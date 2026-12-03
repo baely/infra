@@ -1,0 +1,32 @@
+# Workshop behind https://workshop.selfrun.net (Cloudflare tunnel -> traefik "tunnel" entrypoint,
+# Cloudflare Access in front; Workshop also has its own password + authenticator sign-in).
+# src/ is a copy of the baely/workshop fork. Redeploy: rsync the source, then
+#   docker compose up -d --build     (check for running agents first: a restart re-attaches, but be careful)
+services:
+  workshop:
+    build: ./src
+    container_name: workshop
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Australia/Melbourne
+      WORKSHOP_PUBLIC_URL: https://workshop.selfrun.net
+    volumes:
+      - workshop-data:/data
+      # No Docker socket: it is root-equivalent on the host and this service is internet-reachable.
+      # A "Local socket" agent host in Workshop no longer works; add an agent host over SSH or TLS
+      # (ideally a separate machine or an isolated Docker daemon) to run agents.
+    networks:
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.workshop.entrypoints=tunnel
+      - traefik.http.routers.workshop.rule=Host(`workshop.selfrun.net`)
+      - traefik.http.routers.workshop.service=workshop
+      - traefik.http.services.workshop.loadbalancer.server.port=3000
+volumes:
+  workshop-data:
+networks:
+  web:
+    external: true

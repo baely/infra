@@ -1,0 +1,28 @@
+# Invoice manager (~/projects/invoice), public at https://invoice.selfrun.net
+# behind Cloudflare Access via the selfrun tunnel. Image built on this host:
+#   cd ~/build/invoice && docker build -t invoice:latest .
+name: invoice
+
+services:
+  invoice:
+    image: invoice:latest
+    restart: unless-stopped
+    environment:
+      TZ: "Australia/Melbourne"
+    volumes:
+      - invoice-data:/app/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.invoice.rule=Host(`invoice.selfrun.net`)
+      - traefik.http.routers.invoice.entrypoints=tunnel
+      - traefik.http.services.invoice.loadbalancer.server.port=8000
+      - traefik.docker.network=web
+    networks:
+      - web
+
+volumes:
+  invoice-data:
+
+networks:
+  web:
+    external: true

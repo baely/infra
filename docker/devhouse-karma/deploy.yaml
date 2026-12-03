@@ -1,0 +1,32 @@
+services:
+  karma:
+    image: devhouse-karma:local
+    build:
+      context: .
+      dockerfile: Dockerfile.runtime
+    restart: unless-stopped
+    environment:
+      KARMA_WEB_ONLY: "${KARMA_WEB_ONLY:-1}"
+      SLACK_TEAM_ID: "${SLACK_TEAM_ID:-}"
+      SLACK_CHANNEL_IDS: "${SLACK_CHANNEL_IDS:-}"
+    volumes:
+      - data:/data
+    networks:
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: web
+      traefik.http.routers.devhouse-karma.rule: "Host(`karma.devhou.se`)"
+      traefik.http.services.devhouse-karma.loadbalancer.server.port: "8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+
+networks:
+  web:
+    external: true
+
+volumes:
+  data:

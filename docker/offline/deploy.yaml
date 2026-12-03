@@ -1,0 +1,28 @@
+# Offline: pick a movie from Radarr and queue a 720p phone copy in Tdarr
+# (see ~/tdarr). Internal-only at https://offline.int.xbd.au.
+name: offline
+
+services:
+  offline:
+    build: ./src
+    image: offline:latest
+    container_name: offline
+    restart: unless-stopped
+    environment:
+      RADARR_API_KEY: ${RADARR_API_KEY}
+      TZ: Australia/Sydney
+    volumes:
+      # Read-only: only used to check whether a "- 720p.mkv" copy exists yet.
+      - /mnt/docker/media/movies:/media/movies:ro
+    networks:
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.offline.rule=Host(`offline.int.xbd.au`)
+      - traefik.http.routers.offline.middlewares=internal-only@file
+      - traefik.http.services.offline.loadbalancer.server.port=8080
+
+networks:
+  web:
+    external: true
