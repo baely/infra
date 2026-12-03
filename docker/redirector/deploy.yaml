@@ -34,6 +34,8 @@ configs:
 
           # internal tools (now behind Cloudflare Access) and staticer lab sites keep their subdomain
           ~^(?<sub>.+)\.home\.baileys\.app$  $${sub}.selfrun.net;
+          # int.xbd.au was retired 2026-12-04: same name on selfrun.net
+          ~^(?<sub>.+)\.int\.xbd\.au$        $${sub}.selfrun.net;
           ~^(?<sub>.+)\.lab\.baileys\.app$   $${sub}.lab.baileys.dev;
 
           default                   lab.baileys.dev;
@@ -58,6 +60,11 @@ services:
       - "traefik.docker.network=web"
       - "traefik.http.routers.redirector.rule=Host(`menu.baileys.app`) || Host(`notes.baileys.app`) || Host(`study.baileys.app`) || Host(`chat.baileys.app`) || Host(`photos.baileys.app`) || Host(`request.baileys.app`) || Host(`home.baileys.app`) || Host(`lab.baileys.app`) || Host(`caffeine.baileys.app`) || Host(`caffeine-api.baileys.dev`) || Host(`traccar.baileys.dev`) || HostRegexp(`^.+\\.home\\.baileys\\.app$$`) || HostRegexp(`^.+\\.lab\\.baileys\\.app$$`)"
       - "traefik.http.routers.redirector.service=redirector"
+      # Every old <name>.int.xbd.au, except the two still served there. Priority 6
+      # sits just above the Dokploy catch-all (5) and below every real route.
+      - "traefik.http.routers.redirector-int.rule=HostRegexp(`^[a-z0-9-]+\\.int\\.xbd\\.au$$`) && !Host(`dokploy.int.xbd.au`) && !Host(`services.int.xbd.au`)"
+      - "traefik.http.routers.redirector-int.priority=6"
+      - "traefik.http.routers.redirector-int.service=redirector"
       - "traefik.http.services.redirector.loadbalancer.server.port=8080"
     networks:
       - web
