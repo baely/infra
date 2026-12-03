@@ -7,10 +7,10 @@ touched; anything else is skipped, so a service is opted in on purpose.
 Env values stay in Dokploy; the compose file and the domains come from the repo.
 
 Domains: a service lists its hostnames in one label,
-    dokploy.domains=app.baileys.dev:8080,app.int.xbd.au:8080
+    dokploy.domains=app.selfrun.net:8080,app.baileys.dev:8080
 and this script makes Dokploy's domains for the stack match that list (adds,
 updates, removes). The hostname decides the audience at the edge:
-*.int.xbd.au is LAN only, *.selfrun.net is Cloudflare Access, the rest is public.
+*.selfrun.net is behind Cloudflare Access, the rest is public.
 """
 import json, os, re, sys, time, urllib.error, urllib.request
 

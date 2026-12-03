@@ -41,7 +41,7 @@ Routing is declared in `deploy.yaml` with one label on the service that serves i
 
 ```yaml
 labels:
-  - dokploy.domains=app.baileys.dev:8080,app.int.xbd.au:8080
+  - dokploy.domains=app.baileys.dev:8080
 ```
 
 The Deploy workflow (`.github/scripts/dokploy-deploy.py`) makes the Dokploy domains for that
@@ -50,7 +50,6 @@ decides the audience:
 
 | Hostname | Audience |
 |---|---|
-| `<name>.int.xbd.au` | LAN only |
 | `<name>.selfrun.net` | Cloudflare Access, tunnel only |
 | `<name>.baileys.dev`, `<name>.xbd.au`, `devhou.se`, `devh.se` | public |
 
