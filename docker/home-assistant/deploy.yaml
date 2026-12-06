@@ -1,5 +1,3 @@
-# Home Assistant, public at ha.xbd.au, and the Music Assistant server it uses.
-# Home Assistant reaches Music Assistant by name, at http://music-assistant:8095.
 name: home-assistant
 
 services:
@@ -7,20 +5,16 @@ services:
     image: homeassistant/home-assistant:2026.7.4
     container_name: home-assistant
     restart: unless-stopped
+    network_mode: host
     volumes:
       - homeassistant:/config
     labels:
       - dokploy.domains=ha.xbd.au:8123
-    networks:
-      - default
-      - web
 
   music-assistant:
     image: ghcr.io/music-assistant/server:2.10.15
     container_name: music-assistant
     restart: unless-stopped
-    environment:
-      LOG_LEVEL: info
     volumes:
       - music-assistant-data:/data
 
@@ -30,7 +24,3 @@ volumes:
     name: homeassistant
   music-assistant-data:
     name: music-assistant-data
-
-networks:
-  web:
-    external: true
