@@ -1,7 +1,6 @@
 # Home Assistant, public at ha.xbd.au, and the Music Assistant server it uses.
-# Both run on the host network, so they are on no Docker network and Dokploy cannot route to
-# them directly. `proxy` carries the domain instead and forwards to Home Assistant on the
-# host's :8123.
+# Home Assistant runs on the host network, so it is on no Docker network and Dokploy cannot
+# route to it directly. `proxy` carries the domain instead and forwards to it on the host's :8123.
 name: home-assistant
 
 services:
@@ -21,17 +20,20 @@ services:
     labels:
       - dokploy.domains=ha.xbd.au:8123
 
-  # Web UI on the LAN at http://192.168.0.82:8095, no public hostname. Host network because it
-  # finds players by mDNS; Home Assistant reaches it at localhost:8095.
+  # No server ports. Home Assistant (on the host network, so no Docker DNS) reaches it at the
+  # fixed address http://172.30.95.10:8095; so does a browser on the server itself. Not being
+  # on the LAN, it does not discover players by mDNS and LAN players cannot fetch its streams.
   music-assistant:
     image: ghcr.io/music-assistant/server:2.10.15
     container_name: music-assistant
     restart: unless-stopped
-    network_mode: host
     environment:
       LOG_LEVEL: info
     volumes:
       - music-assistant-data:/data
+    networks:
+      music-assistant:
+        ipv4_address: 172.30.95.10
 
 volumes:
   homeassistant:
@@ -39,3 +41,11 @@ volumes:
     name: homeassistant
   music-assistant-data:
     name: music-assistant-data
+
+networks:
+  # Fixed subnet, outside Docker's auto-allocated 172.16.x pool, so the address above is stable.
+  music-assistant:
+    name: music-assistant
+    ipam:
+      config:
+        - subnet: 172.30.95.0/24
