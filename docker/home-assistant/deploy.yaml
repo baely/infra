@@ -6,6 +6,9 @@ services:
     container_name: home-assistant
     restart: unless-stopped
     network_mode: host
+    # The host network has no Docker DNS, so the name is mapped to Music Assistant's address here.
+    extra_hosts:
+      - "music-assistant:172.30.95.10"
     volumes:
       - homeassistant:/config
     labels:
@@ -17,6 +20,9 @@ services:
     restart: unless-stopped
     volumes:
       - music-assistant-data:/data
+    networks:
+      music-assistant:
+        ipv4_address: 172.30.95.10
 
 volumes:
   homeassistant:
@@ -24,3 +30,10 @@ volumes:
     name: homeassistant
   music-assistant-data:
     name: music-assistant-data
+
+networks:
+  music-assistant:
+    name: music-assistant
+    ipam:
+      config:
+        - subnet: 172.30.95.0/24
