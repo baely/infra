@@ -28,6 +28,8 @@ services:
     restart: unless-stopped
     volumes:
       - music-assistant-data:/data
+    labels:
+      - dokploy.domains=ma.selfrun.net:8095
     networks:
       music-assistant:
         ipv4_address: 172.30.95.10
