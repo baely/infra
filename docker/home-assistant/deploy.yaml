@@ -1,7 +1,6 @@
 # Home Assistant, public at ha.xbd.au.
-# Runs on the host network so it sees the LAN directly (discovery, mDNS, the IoT segment).
-# That means no Docker networks and no Dokploy domain: it listens on the host's :8123 and
-# the core Traefik routes ha.xbd.au to it from traefik/conf.yaml.
+# It runs on the host network, so it is on no Docker network and Dokploy cannot route to it
+# directly. `proxy` carries the domain instead and forwards to Home Assistant on the host's :8123.
 name: home-assistant
 
 services:
@@ -12,6 +11,14 @@ services:
     network_mode: host
     volumes:
       - homeassistant:/config
+
+  proxy:
+    image: alpine/socat:1.8.1.3
+    container_name: home-assistant-proxy
+    command: TCP-LISTEN:8123,fork,reuseaddr TCP:192.168.0.82:8123
+    restart: unless-stopped
+    labels:
+      - dokploy.domains=ha.xbd.au:8123
 
 volumes:
   homeassistant:

@@ -21,12 +21,6 @@ http:
       middlewares:
         - bly-https-redirect
       service: noop@internal
-    # Home Assistant runs on the host network (home-assistant/), so Dokploy cannot route to it.
-    home-assistant:
-      rule: Host(`ha.xbd.au`)
-      entryPoints:
-        - websecure
-      service: home-assistant
 
 
     # --- Dokploy: anything not claimed by an older route goes to Dokploy's Traefik.
@@ -71,10 +65,6 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.0.84:80"
-    home-assistant:
-      loadBalancer:
-        servers:
-          - url: "http://host.docker.internal:8123"
     router:
       loadBalancer:
         serversTransport: router-transport
