@@ -6,9 +6,10 @@ services:
     container_name: home-assistant
     restart: unless-stopped
     network_mode: host
-    # The host network has no Docker DNS, so the name is mapped to Music Assistant's address here.
+    # The host network has no Docker DNS. Music Assistant is on the host network too, so the
+    # name points at the host itself: http://music-assistant:8095 keeps working.
     extra_hosts:
-      - "music-assistant:172.30.95.10"
+      - "music-assistant:127.0.0.1"
     volumes:
       - homeassistant:/config
 
@@ -22,17 +23,24 @@ services:
     labels:
       - dokploy.domains=ha.xbd.au:8123
 
+  # Host network so it can discover players on the LAN. Listens on the host's :8095
+  # (web UI and API) and :8097/:8098 (streams).
   music-assistant:
     image: ghcr.io/music-assistant/server:2.10.15
     container_name: music-assistant
     restart: unless-stopped
+    network_mode: host
     volumes:
       - music-assistant-data:/data
+
+  # Same as `proxy`, for ma.selfrun.net.
+  music-assistant-proxy:
+    image: alpine/socat:1.8.1.3
+    container_name: music-assistant-proxy
+    command: TCP-LISTEN:8095,fork,reuseaddr TCP:192.168.0.82:8095
+    restart: unless-stopped
     labels:
       - dokploy.domains=ma.selfrun.net:8095
-    networks:
-      music-assistant:
-        ipv4_address: 172.30.95.10
 
 volumes:
   homeassistant:
@@ -40,10 +48,3 @@ volumes:
     name: homeassistant
   music-assistant-data:
     name: music-assistant-data
-
-networks:
-  music-assistant:
-    name: music-assistant
-    ipam:
-      config:
-        - subnet: 172.30.95.0/24
