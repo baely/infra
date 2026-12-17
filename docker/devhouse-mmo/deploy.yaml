@@ -1,12 +1,12 @@
 # devhou-se/game online backend (#559). Players sign in through home.devhou.se.
-# The registry needs a login the "Deploy Online" workflow does not have, so the image is built on this host,
-# tagged with the commit:
-#   git archive HEAD:online/server | ssh <host> docker build -t registry.baileys.dev/devhouse-online:<commit> -
+# Built from the game's public master on every deploy, so Redeploy updates it. No registry involved.
 name: devhouse-mmo
 
 services:
   online:
-    image: registry.baileys.dev/devhouse-online:b1d8e02cc72de6f8d82ba458868c30531a5c7bef
+    image: devhouse-online:master
+    build:
+      context: https://github.com/devhou-se/game.git#master:online/server
     container_name: devhouse-mmo
     restart: unless-stopped
     depends_on:

@@ -12,7 +12,7 @@ import yaml
 
 TOP_ORDER = ["name", "x-", "configs", "services", "volumes", "networks"]
 SERVICE_ORDER = [
-    "image", "container_name", "entrypoint", "command", "init", "user", "restart", "network_mode",
+    "image", "build", "container_name", "entrypoint", "command", "init", "user", "restart", "network_mode",
     "depends_on", "deploy", "env_file", "environment", "ports", "extra_hosts", "devices", "volumes",
     "configs", "labels", "networks", "healthcheck", "cap_add", "cap_drop", "security_opt",
     "privileged", "read_only", "sysctls", "shm_size", "mem_limit", "memswap_limit",

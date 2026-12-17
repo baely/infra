@@ -75,7 +75,7 @@ networks:
 
 - **Layout.** Header comment, then `name`, `x-*`, `configs`, `services`, `volumes`, `networks`,
   with a blank line between blocks and between services. Two-space indent.
-- **Service keys**, in this order: `image`, `container_name`, `entrypoint`, `command`, `init`,
+- **Service keys**, in this order: `image`, `build`, `container_name`, `entrypoint`, `command`, `init`,
   `user`, `restart`, `network_mode`, `depends_on`, `deploy`, `env_file`, `environment`, `ports`,
   `extra_hosts`, `devices`, `volumes`, `configs`, `labels`, `networks`, `healthcheck`, `cap_add`,
   `cap_drop`, `security_opt`, `privileged`, `read_only`, `sysctls`, `shm_size`, `mem_limit`,
@@ -98,7 +98,8 @@ networks:
 - **Ports** are double-quoted, and bound to the LAN address (`192.168.0.82:`) unless they
   must be public.
 - **Labels** are an unquoted list of `key=value`.
-- **Images.** Third-party images are pinned to a version. Own images float on `:latest`.
+- **Images.** Third-party images are pinned to a version. Own images float on `:latest`. An own
+  image can instead be built on every deploy from a public repo, with a git URL as `build.context` (see devhouse-mmo).
   (The `media` stack still floats on `:latest`; pinning it is open.)
 - **Databases** get a `healthcheck`, and what needs them waits with
   `depends_on: condition: service_healthy`.
