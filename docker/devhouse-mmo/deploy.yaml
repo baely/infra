@@ -1,9 +1,12 @@
-# devhou-se/game online backend (#559). Image pushed by the "Deploy Online" workflow.
+# devhou-se/game online backend (#559). Players sign in through home.devhou.se.
+# The registry needs a login the "Deploy Online" workflow does not have, so the image is built on this host,
+# tagged with the commit:
+#   git archive HEAD:online/server | ssh <host> docker build -t registry.baileys.dev/devhouse-online:<commit> -
 name: devhouse-mmo
 
 services:
   online:
-    image: registry.baileys.dev/devhouse-online:latest
+    image: registry.baileys.dev/devhouse-online:b1d8e02cc72de6f8d82ba458868c30531a5c7bef
     container_name: devhouse-mmo
     restart: unless-stopped
     depends_on:
@@ -14,8 +17,7 @@ services:
     environment:
       PUBLIC_URL: ${PUBLIC_URL:?set in .env}
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set in .env}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set in .env}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set in .env}
+      HOME_CLIENT_SECRET: ${HOME_CLIENT_SECRET:?set in .env}
       DATABASE_URL: postgres://devhouse:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/devhouse?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       LISTEN_ADDR: ":8080"

@@ -1,10 +1,11 @@
-# Shared trip plan page, edited by prompting an AI. GitHub OAuth, restricted to devhou-se/dev.
-# Image is built from /home/user/plan/src and pushed to registry.baileys.dev.
+# Shared trip plan page, edited by prompting an AI. Sign-in is home.devhou.se, which allows the dev team.
+# Image is built on this host from devhou-se/planner (src/), tagged with the commit, not pushed:
+#   git archive HEAD:src | ssh <host> docker build -t registry.baileys.dev/plan:<commit> -
 name: plan
 
 services:
   plan:
-    image: registry.baileys.dev/plan:latest
+    image: registry.baileys.dev/plan:058a8f1
     container_name: plan
     restart: unless-stopped
     env_file: .env
@@ -12,8 +13,6 @@ services:
       ADDR: ":8080"
       DATA_DIR: /data
       BASE_URL: https://plan.devhou.se
-      GITHUB_ORG: devhou-se
-      GITHUB_TEAM: dev
       TZ: Australia/Melbourne
     volumes:
       - plan-data:/data
