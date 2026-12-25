@@ -7,6 +7,17 @@ services:
     image: traccar/traccar:6.14.5
     container_name: traccar
     restart: unless-stopped
+    environment:
+      # lets WEB_CACHE_CONTROL below override traccar.xml
+      - CONFIG_USE_ENVIRONMENT_VARIABLES=true
+      - WEB_CACHE_CONTROL=no-store
+    configs:
+      # Replaces the stock web UI (which pinned itself with a service worker) with the
+      # single page below: where the device went per day/week, plus GeoJSON download.
+      - source: web_index
+        target: /opt/traccar/web/index.html
+      - source: web_sw
+        target: /opt/traccar/web/sw.js
     volumes:
       - /opt/traccar/traccar.xml:/opt/traccar/conf/traccar.xml
       - /opt/traccar/logs:/opt/traccar/logs
@@ -27,3 +38,362 @@ networks:
     external: true
   pg:
     external: true
+
+# The page must not contain a dollar sign: compose would treat it as interpolation.
+configs:
+  web_index:
+    content: |
+      <!doctype html>
+      <html lang="en">
+      <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="theme-color" content="#111418">
+      <title>Traccar</title>
+      <link rel="icon" href="/favicon.ico">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+      <style>
+        :root { --bg: #fff; --fg: #111418; --mute: #5b6470; --line: #d9dde3; --accent: #1a56db; --on-accent: #fff; }
+        @media (prefers-color-scheme: dark) {
+          :root { --bg: #111418; --fg: #f1f3f5; --mute: #9aa3ae; --line: #2b313a; --accent: #6ea8fe; --on-accent: #0b1220; }
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body { font: 16px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); display: flex; flex-direction: column; }
+        header, footer { background: var(--bg); padding: 8px 12px; z-index: 1000; }
+        header { padding-top: calc(8px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+        footer { padding-bottom: calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; min-height: 60px; }
+        #map { flex: 1; min-height: 0; background: var(--line); }
+        .row { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+        .row::-webkit-scrollbar { display: none; }
+        .row + .row { margin-top: 8px; }
+        button, select, input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; height: 40px; }
+        button { white-space: nowrap; cursor: pointer; }
+        button[aria-pressed="true"], button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        button:disabled { opacity: .45; cursor: default; }
+        #status { flex: 1; min-width: 0; color: var(--mute); font-variant-numeric: tabular-nums; }
+        #status b { color: var(--fg); font-weight: 600; }
+        #login { margin: auto; width: min(320px, 90vw); display: flex; flex-direction: column; gap: 10px; }
+        #login h1 { font-size: 20px; margin: 0 0 6px; }
+        #login p { color: #c0392b; margin: 0; min-height: 1.3em; }
+        [hidden] { display: none !important; }
+        .leaflet-container { font: inherit; }
+      </style>
+      </head>
+      <body>
+      <form id="login" hidden>
+        <h1>Traccar</h1>
+        <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="primary">Sign in</button>
+        <p id="loginError"></p>
+      </form>
+      <header id="top" hidden>
+        <div class="row" id="ranges">
+          <button data-range="today">Today</button>
+          <button data-range="yesterday">Yesterday</button>
+          <button data-range="week">This week</button>
+          <button data-range="lastweek">Last week</button>
+          <button data-range="custom">Custom</button>
+          <select id="device" hidden aria-label="Device"></select>
+        </div>
+        <div class="row" id="custom" hidden>
+          <input id="from" type="date" aria-label="From">
+          <input id="to" type="date" aria-label="To">
+        </div>
+      </header>
+      <div id="map" hidden></div>
+      <footer id="bottom" hidden>
+        <div id="status"></div>
+        <button id="download" class="primary" disabled>Download GeoJSON</button>
+      </footer>
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+      <script>
+      (function () {
+        'use strict';
+
+        // The stock Traccar UI installed a service worker that pinned an old copy of itself. Remove it.
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+        }
+        if (window.caches) {
+          caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {});
+        }
+
+        var DAY = 86400000;
+        var GAP = 5 * 60000; // a silence longer than this starts a new line
+        var el = function (id) { return document.getElementById(id); };
+        var store = {
+          get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+          set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+          del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+        };
+
+        var map, layer, devices = [], segments = [], loadId = 0, current = null;
+
+        function api(path, options) {
+          options = options || {};
+          options.credentials = 'same-origin';
+          options.cache = 'no-store';
+          options.headers = Object.assign({ Accept: 'application/json' }, options.headers || {});
+          return fetch(path, options);
+        }
+
+        // ---- sign in -------------------------------------------------------------
+
+        function session() {
+          return api('/api/session').then(function (r) {
+            if (r.ok) return true;
+            var token = store.get('token');
+            if (!token) return false;
+            return api('/api/session?token=' + encodeURIComponent(token)).then(function (r2) {
+              if (!r2.ok) store.del('token');
+              return r2.ok;
+            });
+          });
+        }
+
+        function showLogin(message) {
+          el('top').hidden = el('map').hidden = el('bottom').hidden = true;
+          el('login').hidden = false;
+          el('loginError').textContent = message || '';
+        }
+
+        el('login').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var body = new URLSearchParams();
+          body.set('email', el('email').value);
+          body.set('password', el('password').value);
+          el('loginError').textContent = '';
+          api('/api/session', { method: 'POST', body: body }).then(function (r) {
+            if (!r.ok) { el('loginError').textContent = r.status === 401 ? 'Wrong email or password' : 'Sign in failed (' + r.status + ')'; return; }
+            el('password').value = '';
+            var t = new URLSearchParams();
+            t.set('expiration', new Date(Date.now() + 365 * DAY).toISOString());
+            api('/api/session/token', { method: 'POST', body: t })
+              .then(function (r2) { return r2.ok ? r2.text() : ''; })
+              .then(function (token) { if (token) store.set('token', token); })
+              .catch(function () {})
+              .then(start);
+          }).catch(function (err) { el('loginError').textContent = String(err.message || err); });
+        });
+
+        // ---- ranges --------------------------------------------------------------
+
+        function midnight(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+        function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+        function ymd(d) {
+          var p = function (n) { return (n < 10 ? '0' : '') + n; };
+          return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+        }
+        function parseYmd(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+
+        function rangeFor(name) {
+          var today = midnight(new Date());
+          var monday = addDays(today, -((today.getDay() + 6) % 7));
+          if (name === 'today') return [today, addDays(today, 1)];
+          if (name === 'yesterday') return [addDays(today, -1), today];
+          if (name === 'week') return [monday, addDays(today, 1)];
+          if (name === 'lastweek') return [addDays(monday, -7), monday];
+          var from = el('from').value ? parseYmd(el('from').value) : today;
+          var to = el('to').value ? parseYmd(el('to').value) : from;
+          if (to < from) { var t = from; from = to; to = t; }
+          return [from, addDays(to, 1)];
+        }
+
+        function select(name) {
+          store.set('range', name);
+          var buttons = document.querySelectorAll('#ranges button');
+          for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute('aria-pressed', String(buttons[i].dataset.range === name));
+          el('custom').hidden = name !== 'custom';
+          if (map) map.invalidateSize();
+          load(name);
+        }
+
+        // ---- data ----------------------------------------------------------------
+
+        function load(name) {
+          var id = ++loadId;
+          var device = devices.filter(function (d) { return String(d.id) === el('device').value; })[0];
+          if (!device) { status('No devices'); return; }
+          var r = rangeFor(name);
+          var end = new Date(Math.min(r[1].getTime(), Date.now() + 60000));
+          var days = [];
+          for (var d = r[0]; d < end; d = addDays(d, 1)) days.push([d, new Date(Math.min(addDays(d, 1).getTime(), end.getTime()))]);
+
+          segments = []; current = null;
+          el('download').disabled = true;
+          layer.clearLayers();
+          status('Loading');
+
+          var results = new Array(days.length), next = 0, done = 0, failed = null;
+          function worker() {
+            if (next >= days.length || failed) return Promise.resolve();
+            var i = next++;
+            var url = '/api/positions?deviceId=' + device.id + '&from=' + encodeURIComponent(days[i][0].toISOString()) + '&to=' + encodeURIComponent(days[i][1].toISOString());
+            return api(url).then(function (res) {
+              if (res.status === 401) { failed = 'auth'; return; }
+              if (!res.ok) { failed = 'Load failed (' + res.status + ')'; return; }
+              return res.json().then(function (rows) {
+                var out = [];
+                for (var k = 0; k < rows.length; k++) {
+                  var p = rows[k];
+                  if (p.valid === false || (p.latitude === 0 && p.longitude === 0)) continue;
+                  out.push([p.longitude, p.latitude, Date.parse(p.fixTime), p.speed || 0]);
+                }
+                results[i] = out;
+                done++;
+                if (id === loadId && days.length > 1) status('Loading ' + done + '/' + days.length);
+              });
+            }).then(worker);
+          }
+
+          Promise.all([worker(), worker(), worker()]).then(function () {
+            if (id !== loadId) return;
+            if (failed === 'auth') { showLogin(''); return; }
+            if (failed) { status(failed); return; }
+            var points = [];
+            for (var i = 0; i < results.length; i++) if (results[i]) points = points.concat(results[i]);
+            points.sort(function (a, b) { return a[2] - b[2]; });
+            current = { device: device, from: r[0], to: addDays(r[1], -1) };
+            draw(points);
+          }).catch(function (err) {
+            if (id === loadId) status(String(err.message || err));
+          });
+        }
+
+        function metres(a, b) {
+          var rad = Math.PI / 180, dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad;
+          var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+          return 12742000 * Math.asin(Math.sqrt(h));
+        }
+
+        function draw(points) {
+          layer.clearLayers();
+          segments = [];
+          if (!points.length) { status('No positions'); return; }
+          var seg = [points[0]], distance = 0;
+          for (var i = 1; i < points.length; i++) {
+            if (points[i][2] - points[i - 1][2] > GAP) { segments.push(seg); seg = []; }
+            else distance += metres(points[i - 1], points[i]);
+            seg.push(points[i]);
+          }
+          segments.push(seg);
+
+          var lines = segments.map(function (s) { return s.map(function (p) { return [p[1], p[0]]; }); });
+          var line = L.polyline(lines, { color: '#1a56db', weight: 4, opacity: .9, smoothFactor: 1.5 }).addTo(layer);
+          var first = points[0], last = points[points.length - 1];
+          L.circleMarker([first[1], first[0]], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(layer);
+          L.circleMarker([last[1], last[0]], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).addTo(layer);
+          map.fitBounds(line.getBounds(), { padding: [24, 24], maxZoom: 16 });
+
+          var km = distance / 1000;
+          el('status').innerHTML = '';
+          var b = document.createElement('b');
+          b.textContent = (km >= 100 ? Math.round(km) : km.toFixed(1)) + ' km';
+          el('status').appendChild(b);
+          el('download').disabled = false;
+        }
+
+        function status(text) { el('status').textContent = text; }
+
+        function nearest(latlng) {
+          var best = null, bestD = Infinity, target = [latlng.lng, latlng.lat];
+          for (var i = 0; i < segments.length; i++) for (var k = 0; k < segments[i].length; k++) {
+            var p = segments[i][k], dx = (p[0] - target[0]) * Math.cos(target[1] * Math.PI / 180), dy = p[1] - target[1], d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = p; }
+          }
+          return best;
+        }
+
+        // ---- GeoJSON -------------------------------------------------------------
+
+        function geojson() {
+          return {
+            type: 'FeatureCollection',
+            features: segments.map(function (s) {
+              var coords = s.map(function (p) { return [p[0], p[1]]; });
+              var times = s.map(function (p) { return new Date(p[2]).toISOString(); });
+              return {
+                type: 'Feature',
+                properties: { device: current.device.name, start: times[0], end: times[times.length - 1], coordTimes: times },
+                geometry: coords.length > 1 ? { type: 'LineString', coordinates: coords } : { type: 'Point', coordinates: coords[0] }
+              };
+            })
+          };
+        }
+
+        el('download').addEventListener('click', function () {
+          if (!current || !segments.length) return;
+          var a = ymd(current.from), b = ymd(current.to);
+          var slug = current.device.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+\u0024/g, '') || 'device';
+          var name = slug + '-' + a + (b !== a ? '_' + b : '') + '.geojson';
+          var url = URL.createObjectURL(new Blob([JSON.stringify(geojson())], { type: 'application/geo+json' }));
+          var link = document.createElement('a');
+          link.href = url; link.download = name;
+          document.body.appendChild(link); link.click(); link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        });
+
+        // ---- start ---------------------------------------------------------------
+
+        function start() {
+          el('login').hidden = true;
+          el('top').hidden = el('map').hidden = el('bottom').hidden = false;
+          if (!map) {
+            map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([-37.81, 144.96], 11);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+            layer = L.layerGroup().addTo(map);
+            map.on('click', function (e) {
+              var p = nearest(e.latlng);
+              if (!p) return;
+              var at = L.latLng(p[1], p[0]);
+              if (map.latLngToContainerPoint(at).distanceTo(e.containerPoint) > 30) return;
+              var when = new Date(p[2]).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+              L.popup().setLatLng(at).setContent(when + '<br>' + Math.round(p[3] * 1.852) + ' km/h').openOn(map);
+            });
+          }
+          api('/api/devices').then(function (r) {
+            if (r.status === 401) { showLogin(''); return; }
+            return r.json().then(function (list) {
+              devices = list;
+              var sel = el('device');
+              sel.innerHTML = '';
+              list.forEach(function (d) { var o = document.createElement('option'); o.value = d.id; o.textContent = d.name; sel.appendChild(o); });
+              var saved = store.get('device');
+              if (saved && list.some(function (d) { return String(d.id) === saved; })) sel.value = saved;
+              sel.hidden = list.length < 2;
+              var name = store.get('range') || 'today';
+              select(name === 'custom' ? 'today' : name);
+            });
+          }).catch(function (err) { status(String(err.message || err)); });
+        }
+
+        document.getElementById('ranges').addEventListener('click', function (e) {
+          var b = e.target.closest('button');
+          if (b) select(b.dataset.range);
+        });
+        el('device').addEventListener('change', function () { store.set('device', el('device').value); load(store.get('range') || 'today'); });
+        el('from').value = el('to').value = ymd(new Date());
+        el('from').addEventListener('change', function () { load('custom'); });
+        el('to').addEventListener('change', function () { load('custom'); });
+
+        session().then(function (ok) { if (ok) start(); else showLogin(''); })
+          .catch(function (err) { showLogin(String(err.message || err)); });
+      })();
+      </script>
+      </body>
+      </html>
+  web_sw:
+    content: |
+      // Replaces the stock Traccar service worker: clears its caches, removes itself, reloads open tabs.
+      self.addEventListener('install', function () { self.skipWaiting(); });
+      self.addEventListener('activate', function (event) {
+        event.waitUntil(
+          caches.keys()
+            .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+            .then(function () { return self.registration.unregister(); })
+            .then(function () { return self.clients.matchAll({ type: 'window' }); })
+            .then(function (clients) { clients.forEach(function (c) { c.navigate(c.url); }); })
+        );
+      });
