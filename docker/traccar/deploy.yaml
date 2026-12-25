@@ -11,6 +11,9 @@ services:
       # lets WEB_CACHE_CONTROL below override traccar.xml
       - CONFIG_USE_ENVIRONMENT_VARIABLES=true
       - WEB_CACHE_CONTROL=no-store
+      # Bump after editing the page below: compose does not recreate the container
+      # when only inline config content changes.
+      - WEB_UI_REV=2
     configs:
       # Replaces the stock web UI (which pinned itself with a service worker) with the
       # single page below: where the device went per day/week, plus GeoJSON download.
