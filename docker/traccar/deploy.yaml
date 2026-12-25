@@ -94,6 +94,8 @@ configs:
           <button data-range="yesterday">Yesterday</button>
           <button data-range="week">This week</button>
           <button data-range="lastweek">Last week</button>
+          <button data-range="month">This month</button>
+          <button data-range="year">This year</button>
           <button data-range="custom">Custom</button>
           <select id="device" hidden aria-label="Device"></select>
         </div>
@@ -129,7 +131,7 @@ configs:
           del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
         };
 
-        var map, layer, devices = [], segments = [], loadId = 0, current = null;
+        var map, layer, line = null, simplified = {}, devices = [], segments = [], loadId = 0, current = null;
 
         function api(path, options) {
           options = options || {};
@@ -195,6 +197,8 @@ configs:
           if (name === 'yesterday') return [addDays(today, -1), today];
           if (name === 'week') return [monday, addDays(today, 1)];
           if (name === 'lastweek') return [addDays(monday, -7), monday];
+          if (name === 'month') return [new Date(today.getFullYear(), today.getMonth(), 1), addDays(today, 1)];
+          if (name === 'year') return [new Date(today.getFullYear(), 0, 1), addDays(today, 1)];
           var from = el('from').value ? parseYmd(el('from').value) : today;
           var to = el('to').value ? parseYmd(el('to').value) : from;
           if (to < from) { var t = from; from = to; to = t; }
@@ -221,7 +225,10 @@ configs:
           var days = [];
           for (var d = r[0]; d < end; d = addDays(d, 1)) days.push([d, new Date(Math.min(addDays(d, 1).getTime(), end.getTime()))]);
 
-          segments = []; current = null;
+          // Long ranges keep one point per interval so a phone can hold them.
+          var every = days.length > 31 ? 30000 : days.length > 8 ? 5000 : 0;
+
+          segments = []; current = null; line = null; simplified = {};
           el('download').disabled = true;
           layer.clearLayers();
           status('Loading');
@@ -235,11 +242,14 @@ configs:
               if (res.status === 401) { failed = 'auth'; return; }
               if (!res.ok) { failed = 'Load failed (' + res.status + ')'; return; }
               return res.json().then(function (rows) {
-                var out = [];
+                var out = [], kept = -Infinity;
                 for (var k = 0; k < rows.length; k++) {
                   var p = rows[k];
                   if (p.valid === false || (p.latitude === 0 && p.longitude === 0)) continue;
-                  out.push([p.longitude, p.latitude, Date.parse(p.fixTime), p.speed || 0]);
+                  var at = Date.parse(p.fixTime);
+                  if (at - kept < every && k < rows.length - 1) continue;
+                  kept = at;
+                  out.push([p.longitude, p.latitude, at, p.speed || 0]);
                 }
                 results[i] = out;
                 done++;
@@ -270,7 +280,7 @@ configs:
 
         function draw(points) {
           layer.clearLayers();
-          segments = [];
+          segments = []; line = null; simplified = {};
           if (!points.length) { status('No positions'); return; }
           var seg = [points[0]], distance = 0;
           for (var i = 1; i < points.length; i++) {
@@ -280,12 +290,20 @@ configs:
           }
           segments.push(seg);
 
-          var lines = segments.map(function (s) { return s.map(function (p) { return [p[1], p[0]]; }); });
-          var line = L.polyline(lines, { color: '#1a56db', weight: 4, opacity: .9, smoothFactor: 1.5 }).addTo(layer);
+          var south = 90, north = -90, west = 180, east = -180;
+          for (var j = 0; j < points.length; j++) {
+            var q = points[j];
+            if (q[1] < south) south = q[1];
+            if (q[1] > north) north = q[1];
+            if (q[0] < west) west = q[0];
+            if (q[0] > east) east = q[0];
+          }
+          line = L.polyline([], { color: '#1a56db', weight: 4, opacity: .9, smoothFactor: 1 }).addTo(layer);
           var first = points[0], last = points[points.length - 1];
           L.circleMarker([first[1], first[0]], { radius: 6, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(layer);
           L.circleMarker([last[1], last[0]], { radius: 6, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).addTo(layer);
-          map.fitBounds(line.getBounds(), { padding: [24, 24], maxZoom: 16 });
+          map.fitBounds([[south, west], [north, east]], { padding: [24, 24], maxZoom: 16, animate: false });
+          render();
 
           var km = distance / 1000;
           el('status').innerHTML = '';
@@ -293,6 +311,24 @@ configs:
           b.textContent = (km >= 100 ? Math.round(km) : km.toFixed(1)) + ' km';
           el('status').appendChild(b);
           el('download').disabled = false;
+        }
+
+        // The map only gets the points that matter at the current zoom; the download keeps them all.
+        function render() {
+          if (!line) return;
+          var z = Math.min(Math.round(map.getZoom()), 17);
+          if (!simplified[z]) {
+            simplified[z] = segments.map(function (s) {
+              var pts = new Array(s.length);
+              for (var i = 0; i < s.length; i++) {
+                var ll = [s[i][1], s[i][0]], pt = map.project(ll, z);
+                pt.ll = ll;
+                pts[i] = pt;
+              }
+              return L.LineUtil.simplify(pts, 1.5).map(function (pt) { return pt.ll; });
+            });
+          }
+          line.setLatLngs(simplified[z]);
         }
 
         function status(text) { el('status').textContent = text; }
@@ -344,6 +380,7 @@ configs:
             map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([-37.81, 144.96], 11);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
             layer = L.layerGroup().addTo(map);
+            map.on('zoomend', render);
             map.on('click', function (e) {
               var p = nearest(e.latlng);
               if (!p) return;
