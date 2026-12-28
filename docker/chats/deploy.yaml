@@ -1,0 +1,28 @@
+# Viewer for Claude and ChatGPT chat exports. Source: ~/g/chats (server.py + static, built by ingest.py).
+# Code and data are copied to /home/user/chats on the box; nothing is built.
+name: chats
+
+services:
+  chats:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: ["python", "/app/server.py"]
+    environment:
+      DATA_DIR: /data
+      PORT: "8080"
+    volumes:
+      - /home/user/chats/app:/app:ro
+      - /home/user/chats/data:/data:ro
+    networks:
+      - web
+    labels:
+      dokploy.domains: "chats.selfrun.net:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+
+networks:
+  web:
+    external: true
